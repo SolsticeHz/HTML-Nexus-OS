@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>New Tab</title>
 <script>
-var CONSOLE_OS_VERSION="2026.11.23";
-var CONSOLE_OS_UPDATE_NOTES="Fixed so that your name in chat saves, added a security update, added an app to the appstore called Operius.";
+var CONSOLE_OS_VERSION="2026.11.25";
+var CONSOLE_OS_UPDATE_NOTES="Fixed so that your name in chat saves, added multiple security updates, added an app to the appstore called Operius, and made a performance fix.";
 var CONSOLE_OS_SUGGESTIONS={googleFormUrl:"",googleEntryMessage:"",formspreeUrl:"https://formspree.io/f/mdeepvqv"};
 var CONSOLE_OS_UPDATE_URL="https://raw.githubusercontent.com/SolsticeHz/HTML-Console-OS/refs/heads/main/Console_OS.html";
 (function(){
@@ -912,6 +912,19 @@ animation:glSpin 0.9s linear infinite;
 .as-msg{font-size:12px;min-height:16px;color:var(--text-muted)}
 .as-msg.err{color:#ff6b6b}
 @media (max-width:640px){.as-form{grid-template-columns:1fr}}
+.lm-main,.lm-pane{display:flex;flex-direction:column;flex:1;min-height:0}
+.lm-main[hidden],.lm-pane[hidden]{display:none}
+.lm-filters{align-items:center;padding:10px 14px 0}
+.lm-main select{background:var(--flyout-solid)}
+.lm-filters select{flex:none;margin-left:auto;padding:4px 8px}
+.lm-row{flex-wrap:wrap}
+.lm-info{min-width:0;white-space:pre-line;overflow-wrap:anywhere}
+.lm-row .lm-info{flex-basis:240px}
+.lm-actions{display:flex;gap:6px;flex-wrap:wrap}
+.lm-compose{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.lm-compose .settings-input,.lm-box .settings-input{flex:none;font-family:inherit}
+.lm-compose textarea,.lm-box textarea{resize:vertical;min-height:64px;max-height:140px}
+.lm-compose button{align-self:flex-end}
 .sn-root{display:flex;flex-direction:column;height:100%;min-height:0}
 .sn-bar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface-3)}
 .sn-meta{font-size:11px;color:var(--text-muted);margin-left:auto}
@@ -1557,7 +1570,7 @@ return api;
 return{create};
 })();
 const License=(function(){
-const ID_KEY="win11_chat_user_id_v1",LOCK_KEY="consoleos_license_lock",EVERY=240000,ROOT="nexus-shift/lic-82d5d26f17103aef40ad";
+const ID_KEY="win11_chat_user_id_v1",LOCK_KEY="consoleos_license_lock",NOTES_KEY="consoleos_license_notes",EVERY=240000,WEEK=604800000,ROOT="nexus-shift/lic-82d5d26f17103aef40ad";
 const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];
 const OWNER={
 sign:"BM7NKLo13fzbONZKIjR4ZajCUM0an5b7Gm/W5C2BLFiNuuS3FGzcFa8ZXvUxcQMMmb8NLGEVNbfy7rBArFjXujE=",
@@ -1570,31 +1583,39 @@ const enc=new TextEncoder(),dec=new TextDecoder(),sc=window.crypto&&crypto.subtl
 const EC={name:"ECDSA",namedCurve:"P-256"},DH={name:"ECDH",namedCurve:"P-256"},SIG={name:"ECDSA",hash:"SHA-256"},AES={name:"AES-GCM",length:256};
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
 const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const signed=m=>enc.encode([ROOT,m.id,m.locked?1:0,m.ts].join("|"));
+const signed=parts=>enc.encode([ROOT,...parts].join("|"));
 const stored=()=>{try{return JSON.parse(localStorage.getItem(LOCK_KEY)||"null");}catch(e){return null;}};
 const boot=stored(),locked=!!(boot&&boot.locked===true&&typeof boot.id==="string");
-let id=null,shown=false,queue=Promise.resolve(),verifyKey=null;
+let id=null,shown=false,queue=Promise.resolve(),verifyKey=null,lockText=null,checkIn=()=>{},cmd=boot&&boot.ts||0;
+const loaded=new Promise(r=>document.readyState==="loading"?document.addEventListener("DOMContentLoaded",r):r());
 try{
 id=locked?boot.id:localStorage.getItem(ID_KEY);
 if(!id)id="usr_"+Math.random().toString(36).substring(2,9)+Date.now().toString(36);
 localStorage.setItem(ID_KEY,id);
 }catch(e){}
+async function check(sig,parts){
+verifyKey=verifyKey||sc.importKey("raw",bin(OWNER.sign),EC,false,["verify"]);
+return sc.verify(SIG,await verifyKey,bin(sig),signed(parts));
+}
 async function verify(m){
 try{
 if(!m||typeof m.id!=="string"||!(m.ts>0))return false;
-verifyKey=verifyKey||sc.importKey("raw",bin(OWNER.sign),EC,false,["verify"]);
-return await sc.verify(SIG,await verifyKey,bin(m.sig),signed(m));
+const parts=[m.id,m.locked?1:0,m.ts];
+return await check(m.sig,parts)&&(!m.reason||await check(m.rsig,[...parts,m.reason]));
 }catch(e){return false;}
 }
 function reload(){try{(window.top||window).location.reload();}catch(e){location.reload();}}
-function showLock(){
-if(shown)return;
+function showLock(reason){
+const message=reason||"The owner has locked access for this copy. Contact the owner if you think this is a mistake.";
+if(shown){lockText.textContent=message;return;}
 shown=true;
 if(window.ChatEngine)window.ChatEngine.suspend(true);
 if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
 const el=document.createElement("div");
 el.style.cssText="position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;background:#101c38;color:#fff;font-family:system-ui,sans-serif";
-el.innerHTML='<div style="font-size:48px">🔒</div><h2>Access locked</h2><p>The owner has locked access for this copy. Contact the owner if you think this is a mistake.</p><p></p>';
+el.innerHTML='<div style="font-size:48px">🔒</div><h2>Access locked</h2><p style="max-width:480px;white-space:pre-wrap;overflow-wrap:anywhere"></p><p></p>';
+lockText=el.children[2];
+lockText.textContent=message;
 el.lastChild.textContent="Your ID: "+id;
 document.body.replaceChildren(el);
 }
@@ -1618,7 +1639,7 @@ return l;
 const ready=l=>l.client&&l.client.isReady();
 return{
 ready:()=>links.some(ready),
-publish:(path,data)=>links.forEach(l=>{if(ready(l))l.client.publish(ROOT+path,JSON.stringify(data),{retain:true});}),
+publish:(path,data,expiry)=>links.forEach(l=>{if(ready(l))l.client.publish(ROOT+path,JSON.stringify(data),{retain:true,expiry});}),
 close(){stopped=true;links.forEach(l=>{clearTimeout(l.timer);l.client.close();});}
 };
 }
@@ -1634,7 +1655,7 @@ const eph=await sc.generateKey(DH,false,["deriveKey"]);
 const pub=await sc.importKey("raw",bin(OWNER.box),DH,false,[]);
 const key=await sc.deriveKey({name:"ECDH",public:pub},eph.privateKey,AES,false,["encrypt"]);
 const iv=crypto.getRandomValues(new Uint8Array(12));
-const data=await sc.encrypt({name:"AES-GCM",iv},key,enc.encode(JSON.stringify({id,name,device:device(),version:CONSOLE_OS_VERSION,seen:Date.now()})));
+const data=await sc.encrypt({name:"AES-GCM",iv},key,enc.encode(JSON.stringify({id,name,device:device(),version:CONSOLE_OS_VERSION,seen:Date.now(),cmd,locked:shown})));
 return{k:b64(await sc.exportKey("raw",eph.publicKey)),iv:b64(iv),d:b64(data)};
 }
 function receive(m){
@@ -1643,9 +1664,22 @@ if(!m||m.id!==id||!await verify(m))return;
 let cur=stored();
 if(!cur||cur.id!==id||!await verify(cur)||m.ts>cur.ts){
 cur=m;
-try{localStorage.setItem(LOCK_KEY,JSON.stringify(m));}catch(e){if(m.locked)showLock();return;}
+try{localStorage.setItem(LOCK_KEY,JSON.stringify(m));}catch(e){if(m.locked){cmd=m.ts;showLock(m.reason);checkIn();}return;}
 }
-if(cur.locked!==shown)reload();
+if(cur.locked!==shown)return reload();
+if(cur.ts!==cmd){cmd=cur.ts;if(shown)showLock(cur.reason);checkIn();}
+}).catch(()=>{});
+}
+function announce(m){
+queue=queue.then(async()=>{
+if(shown||!m||(m.to!=="all"&&m.to!==id)||typeof m.text!=="string"||!(Date.now()-m.ts<WEEK)||!await check(m.sig,["note",m.to,m.ts,m.text]))return;
+await loaded;
+let seen=[];
+try{seen=JSON.parse(localStorage.getItem(NOTES_KEY)||"[]");}catch(e){}
+const key=m.to+":"+m.ts;
+if(!window.Notify||seen.includes(key))return;
+try{localStorage.setItem(NOTES_KEY,JSON.stringify([...seen,key].slice(-100)));}catch(e){}
+window.Notify.push({title:"Message from the owner",body:m.text,icon:"📢",tag:"owner-"+key,timeout:15000});
 }).catch(()=>{});
 }
 async function unlock(password){
@@ -1655,6 +1689,7 @@ const aes=await sc.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:bin(OWNER.salt),
 const keys=JSON.parse(dec.decode(await sc.decrypt({name:"AES-GCM",iv:bin(OWNER.iv)},aes,bin(OWNER.data))));
 const signKey=await sc.importKey("jwk",keys.sign,EC,false,["sign"]);
 const boxKey=await sc.importKey("jwk",keys.box,DH,false,["deriveKey"]);
+const sign=async parts=>b64(await sc.sign(SIG,signKey,signed(parts)));
 return{
 async read(r){
 try{
@@ -1663,23 +1698,29 @@ const key=await sc.deriveKey({name:"ECDH",public:pub},boxKey,AES,false,["decrypt
 return JSON.parse(dec.decode(await sc.decrypt({name:"AES-GCM",iv:bin(r.iv)},key,bin(r.d))));
 }catch(e){return null;}
 },
-async command(target,lock,prev){
-const m={id:target,locked:lock,ts:Math.max(Date.now(),prev?prev.ts+1:0)};
-m.sig=b64(await sc.sign(SIG,signKey,signed(m)));
+async command(target,lock,prev,reason){
+const m={id:target,locked:lock,ts:Math.max(Date.now(),prev?prev.ts+1:0)},parts=[target,lock?1:0,m.ts];
+m.sig=await sign(parts);
+if(reason){m.reason=reason;m.rsig=await sign([...parts,reason]);}
+return m;
+},
+async announce(to,text){
+const m={to,text,ts:Date.now()};
+m.sig=await sign(["note",to,m.ts,text]);
 return m;
 }
 };
 }catch(e){return null;}
 }
 if(locked){
-showLock();
+showLock(boot.reason);
 try{localStorage.removeItem("consoleos_update_trial");}catch(e){}
 if(sc)verify(boot).then(ok=>{if(!ok){localStorage.removeItem(LOCK_KEY);reload();}});
 }
 if(sc&&id){
 let net=null;
-const checkIn=()=>record().then(r=>net.publish("/reg/"+id,r)).catch(()=>{});
-net=link(["/lock/"+id],(path,m)=>receive(m),checkIn);
+checkIn=()=>record().then(r=>net.publish("/reg/"+id,r)).catch(()=>{});
+net=link(["/lock/"+id,"/note/all/+","/note/"+id+"/+"],(path,m)=>path.startsWith("/note/")?announce(m):receive(m),()=>checkIn());
 setInterval(checkIn,EVERY);
 }
 return{id,locked,link,verify,unlock};
@@ -2239,9 +2280,12 @@ init:function(){
 loadSettings();
 const nameBox=document.getElementById("chatUsernameInput");
 if(nameBox){
-saveChatName(nameBox.value);
-nameBox.addEventListener("input",()=>saveChatName(nameBox.value));
-nameBox.addEventListener("blur",()=>{if(currentSettings.chatName)nameBox.value=currentSettings.chatName;});
+let timer=null;
+const flush=()=>{clearTimeout(timer);saveChatName(nameBox.value);};
+flush();
+nameBox.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(flush,500);});
+nameBox.addEventListener("blur",()=>{flush();if(currentSettings.chatName)nameBox.value=currentSettings.chatName;});
+window.addEventListener("pagehide",flush);
 }
 renderSidebar();
 renderContent();
@@ -6068,7 +6112,7 @@ description:"Basic calculator with keyboard support.",
 window:{width:320,height:440},mount:CalculatorApp},
 {id:"license-manager",type:"app",name:"License Manager",icon:"🔐",category:"Tools",
 description:"Owner only. View every copy of this software and lock or unlock its access. Password required.",
-window:{width:640,height:480},mount:LicenseManagerApp,ownerOnly:true},
+window:{width:720,height:560},mount:LicenseManagerApp,ownerOnly:true},
 {id:"timer",type:"app",name:"Stopwatch & Timer",icon:"⏱️",category:"Tools",
 description:"Stopwatch with laps and a countdown timer with an alarm and a “Time’s up” notification.",
 window:{width:380,height:420},mount:TimerApp},
@@ -6542,18 +6586,56 @@ body.querySelector('.td-clear').addEventListener('click',()=>{tasks=tasks.filter
 render();
 }
 function LicenseManagerApp(body,ctx){
+const ONLINE=540000,MONTH=2592000000,WEEK=604800000;
+const cmp=window.__cosCompareVersions||((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
 body.innerHTML=`
     <div class="td-root">
-      <form class="td-add">
+      <form class="td-add lm-login">
         <input type="password" class="settings-input" placeholder="Owner password" maxlength="100" autocomplete="off" />
         <button type="submit" class="settings-btn">Unlock</button>
       </form>
-      <div class="td-list"></div>
+      <div class="lm-main" hidden>
+        <div class="as-top">
+          <div class="as-tabs">
+            <button class="as-tab active" data-view="copies">Copies</button>
+            <button class="as-tab" data-view="notes">Announcements</button>
+          </div>
+          <input type="text" class="settings-input as-search" placeholder="Search name or ID" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="lm-pane" data-pane="copies">
+          <div class="as-chips lm-filters">
+            ${['All','Online','Locked','Outdated'].map(f=>`<button class="as-chip ${f==='All'?'active':''}" data-filter="${f}">${f}</button>`).join('')}
+            <select class="settings-input lm-hide" aria-label="Hide inactive copies">
+              <option value="0">Show inactive copies</option>
+              <option value="1">Hide if unseen for 1 month</option>
+              <option value="3">Hide if unseen for 3 months</option>
+              <option value="6">Hide if unseen for 6 months</option>
+            </select>
+          </div>
+          <div class="td-list lm-copies"></div>
+        </div>
+        <div class="lm-pane" data-pane="notes" hidden>
+          <form class="lm-compose">
+            <select class="settings-input lm-to" aria-label="Send to"></select>
+            <textarea class="settings-input" maxlength="240" placeholder="Write an announcement..."></textarea>
+            <button type="submit" class="settings-btn">Send</button>
+          </form>
+          <div class="td-list lm-sent"></div>
+        </div>
+      </div>
       <div class="td-foot"><span class="td-count">Enter your password to continue.</span></div>
     </div>`;
-const form=body.querySelector('.td-add'),input=form.querySelector('input'),list=body.querySelector('.td-list'),status=body.querySelector('.td-count');
-const records=ctx.storage.get('records',{}),locks=ctx.storage.get('locks',{}),users=new Map();
-let owner=null,net=null,timer=null,busy=false,closed=false;
+const q=s=>body.querySelector(s);
+const form=q('.lm-login'),input=form.querySelector('input'),main=q('.lm-main'),search=q('.as-search'),hideSel=q('.lm-hide'),list=q('.lm-copies');
+const compose=q('.lm-compose'),to=q('.lm-to'),text=compose.querySelector('textarea'),sentList=q('.lm-sent'),status=q('.td-count');
+const records=ctx.storage.get('records',{}),locks=ctx.storage.get('locks',{}),labels=ctx.storage.get('labels',{}),users=new Map();
+let sent=ctx.storage.get('sent',[]);
+if(!Array.isArray(sent))sent=[];
+let owner=null,net=null,timer=null,busy=false,sending=false,closed=false;
+let view='copies',filter='All',toOptions='';
+hideSel.value=String(ctx.storage.get('hideAfter',0));
+const allIds=()=>Array.from(new Set([...users.keys(),...Object.keys(locks)])).sort((a,b)=>((users.get(b)||{}).seen||0)-((users.get(a)||{}).seen||0));
+const nameOf=id=>String((labels[id]&&labels[id].nick)||(users.get(id)||{}).name||'Unknown');
 async function addRecord(id,r){
 const u=await owner.read(r);
 if(closed||!u||u.id!==id||(users.has(id)&&users.get(id).seen>=u.seen))return;
@@ -6568,30 +6650,148 @@ ctx.storage.set('locks',locks);
 render();
 }
 async function setLock(id,lock){
-if(lock&&!await AppDialog.confirm(body,{title:'Lock access?',message:'This copy will be locked until you unlock it.',okLabel:'Lock',danger:true}))return;
-const m=await owner.command(id,lock,locks[id]);
+let reason='';
+if(lock){
+const res=await AppDialog.prompt(body,{title:'Lock access?',message:'This copy stays locked until you unlock it. Type a lock screen message, or leave it blank for the default one.',okLabel:'Lock',max:200});
+if(res===null)return;
+reason=res.trim();
+}
+const m=await owner.command(id,lock,locks[id],reason);
+if(closed)return;
 net.publish('/lock/'+id,m);
 addLock(m);
 }
+function editLabel(id){
+const cur=labels[id]||{},ov=document.createElement('div');
+ov.className='dlg-overlay';
+ov.innerHTML=`
+      <form class="dlg-box lm-box">
+        <div class="dlg-title">Nickname and notes</div>
+        <div class="dlg-msg">Only you can see these. Leave the nickname blank to use the chat name.</div>
+        <input type="text" class="settings-input" placeholder="Nickname" maxlength="40" autocomplete="off" />
+        <textarea class="settings-input" placeholder="Notes" maxlength="500"></textarea>
+        <div class="dlg-actions"><button type="button" class="settings-btn settings-btn-secondary">Cancel</button><button type="submit" class="settings-btn">Save</button></div>
+      </form>`;
+const nick=ov.querySelector('input'),note=ov.querySelector('textarea');
+nick.value=cur.nick||'';
+note.value=cur.note||'';
+ov.querySelector('[type="button"]').addEventListener('click',()=>ov.remove());
+ov.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')ov.remove();});
+ov.firstElementChild.addEventListener('submit',e=>{
+e.preventDefault();
+const value={nick:nick.value.trim(),note:note.value.trim()};
+if(value.nick||value.note)labels[id]=value;else delete labels[id];
+ctx.storage.set('labels',labels);
+ov.remove();
+render();
+});
+body.appendChild(ov);
+nick.focus();
+}
+function copyRow(id,u,online,outdated){
+const l=locks[id],label=labels[id]||{},isLocked=!!(l&&l.locked),mine=id===License.id;
+const lines=[`${isLocked?'🔒':online?'🟢':'⚪'} ${nameOf(id)}${mine?' (this device)':''}`];
+if(label.nick&&u&&u.name)lines.push('Chat name: '+u.name);
+lines.push(u?`${u.device} · v${u.version}${outdated?' (outdated)':''} · Last seen ${new Date(u.seen).toLocaleString()}`:'No details received',id);
+if(label.note)lines.push('📝 '+label.note);
+if(l){
+const received=u&&u.cmd===l.ts&&u.locked===l.locked,unsupported=u&&u.cmd===undefined;
+if(received){if(isLocked)lines.push('✅ Lock received');}
+else if(!unsupported)lines.push(`⏳ ${isLocked?'Lock':'Unlock'} sent, not confirmed yet`);
+else if(isLocked)lines.push("❔ Lock sent, but this copy's version can't confirm it");
+if(isLocked&&l.reason)lines.push('Lock message: '+l.reason);
+}
+const row=document.createElement('div');
+row.className='td-item lm-row';
+row.dataset.id=id;
+row.innerHTML=`<span class="td-text lm-info"></span><div class="lm-actions"><button class="settings-btn settings-btn-secondary" data-do="edit">Edit</button><button class="settings-btn settings-btn-secondary" data-do="message">Message</button><button class="settings-btn" data-do="lock">${isLocked?'Unlock':'Lock'}</button></div>`;
+row.firstChild.textContent=lines.join('\n');
+row.querySelector('[data-do="lock"]').hidden=mine&&!isLocked;
+return row;
+}
+function empty(message){
+const el=document.createElement('div');
+el.className='td-empty';
+el.textContent=message;
+return el;
+}
 function render(){
-const now=Date.now();
-const ids=Array.from(new Set([...users.keys(),...Object.keys(locks)])).sort((a,b)=>((users.get(b)||{}).seen||0)-((users.get(a)||{}).seen||0));
-const online=ids.filter(id=>users.has(id)&&now-users.get(id).seen<540000).length;
-status.textContent=`${ids.length} cop${ids.length===1?'y':'ies'} · ${online} online · ${net.ready()?'Connected':'Offline, changes send on reconnect'}`;
-list.innerHTML=ids.length?'':'<div class="td-empty">Waiting for copies to check in...</div>';
+if(closed)return;
+const now=Date.now(),ids=allIds(),needle=search.value.trim().toLowerCase(),limit=Number(hideSel.value)*MONTH;
+const latest=Array.from(users.values()).reduce((v,u)=>cmp(u.version,v)>0?u.version:v,CONSOLE_OS_VERSION);
+const isOnline=u=>!!u&&now-u.seen<ONLINE;
+const connection=net.ready()?'Connected':'Offline, changes send on reconnect';
+if(view==='copies'){
+let hidden=0;
+const rows=[];
 ids.forEach(id=>{
-const u=users.get(id),isLocked=!!(locks[id]&&locks[id].locked),mine=id===License.id;
+const u=users.get(id),online=isOnline(u),outdated=!!u&&cmp(u.version,latest)<0,isLocked=!!(locks[id]&&locks[id].locked);
+if((filter==='Online'&&!online)||(filter==='Locked'&&!isLocked)||(filter==='Outdated'&&!outdated))return;
+if(needle){if(![nameOf(id),(u&&u.name)||'',id].join('\n').toLowerCase().includes(needle))return;}
+else if(filter!=='Locked'&&limit&&u&&now-u.seen>limit){hidden++;return;}
+rows.push(copyRow(id,u,online,outdated));
+});
+list.replaceChildren(...(rows.length?rows:[empty(ids.length?'No copies match.':'Waiting for copies to check in...')]));
+status.textContent=`${rows.length} of ${ids.length} shown · ${ids.filter(id=>isOnline(users.get(id))).length} online${hidden?` · ${hidden} hidden`:''} · ${connection}`;
+}else{
+const options=[['all','Everyone'],...ids.map(id=>[id,`${nameOf(id)} (${id.slice(-6)})`])];
+const html=options.map(([v,n])=>`<option value="${escapeHtml(v)}">${escapeHtml(n)}</option>`).join('');
+if(html!==toOptions){
+const value=to.value;
+to.innerHTML=toOptions=html;
+to.value=options.some(o=>o[0]===value)?value:'all';
+}
+sentList.replaceChildren(...(sent.length?sent.map(m=>{
 const row=document.createElement('div');
 row.className='td-item';
-row.innerHTML='<span class="td-text" style="white-space:pre-line"></span><button class="settings-btn"></button>';
-row.firstChild.textContent=`${isLocked?'🔒':u&&now-u.seen<540000?'🟢':'⚪'} ${(u&&u.name)||'Unknown'}${mine?' (this device)':''}\n${u?`${u.device} · v${u.version} · Last seen ${new Date(u.seen).toLocaleString()}`:'No details received'}\n${id}`;
-const btn=row.lastChild;
-btn.textContent=isLocked?'Unlock':'Lock';
-btn.hidden=mine&&!isLocked;
-btn.addEventListener('click',()=>setLock(id,!isLocked));
-list.appendChild(row);
-});
+row.innerHTML='<span class="td-text lm-info"></span>';
+row.firstChild.textContent=`To ${m.to==='all'?'Everyone':nameOf(m.to)} · ${new Date(m.ts).toLocaleString()}\n${m.text}`;
+return row;
+}):[empty('No announcements sent yet.')]));
+status.textContent=`Offline copies get a message if they open within 7 days · ${connection}`;
 }
+}
+function show(next){
+view=next;
+body.querySelectorAll('.as-tab').forEach(x=>x.classList.toggle('active',x.dataset.view===view));
+body.querySelectorAll('.lm-pane').forEach(p=>{p.hidden=p.dataset.pane!==view;});
+search.hidden=view!=='copies';
+render();
+}
+function publishNote(m){
+const left=Math.floor((m.ts+WEEK-Date.now())/1000);
+if(left>0)net.publish(`/note/${m.to}/${m.ts}`,m,left);
+}
+body.querySelectorAll('.as-tab').forEach(x=>x.addEventListener('click',()=>show(x.dataset.view)));
+body.querySelectorAll('[data-filter]').forEach(x=>x.addEventListener('click',()=>{
+filter=x.dataset.filter;
+body.querySelectorAll('[data-filter]').forEach(c=>c.classList.toggle('active',c===x));
+render();
+}));
+search.addEventListener('input',render);
+hideSel.addEventListener('change',()=>{ctx.storage.set('hideAfter',Number(hideSel.value));render();});
+list.addEventListener('click',e=>{
+const btn=e.target.closest('[data-do]');
+if(!btn)return;
+const id=btn.closest('.lm-row').dataset.id;
+if(btn.dataset.do==='edit')editLabel(id);
+else if(btn.dataset.do==='message'){show('notes');to.value=id;text.focus();}
+else setLock(id,!(locks[id]&&locks[id].locked));
+});
+compose.addEventListener('submit',async e=>{
+e.preventDefault();
+const message=text.value.trim();
+if(!message||sending)return;
+sending=true;
+const m=await owner.announce(to.value,message);
+sending=false;
+if(closed)return;
+sent=[m,...sent].slice(0,30);
+ctx.storage.set('sent',sent);
+publishNote(m);
+text.value='';
+render();
+});
 form.addEventListener('submit',async e=>{
 e.preventDefault();
 if(busy||owner)return;
@@ -6604,10 +6804,11 @@ if(closed)return;
 if(!res){status.textContent='Wrong password.';return;}
 owner=res;
 form.style.display='none';
+main.hidden=false;
 net=License.link(['/reg/+','/lock/+'],(path,data)=>{
 const [,kind,id]=path.split('/');
 if(kind==='reg')addRecord(id,data);else addLock(data);
-},()=>{render();setTimeout(()=>Object.values(locks).forEach(m=>net.publish('/lock/'+m.id,m)),3000);});
+},()=>{render();setTimeout(()=>{Object.values(locks).forEach(m=>net.publish('/lock/'+m.id,m));sent.forEach(publishNote);},3000);});
 Object.keys(records).forEach(id=>addRecord(id,records[id]));
 timer=setInterval(render,15000);
 render();
