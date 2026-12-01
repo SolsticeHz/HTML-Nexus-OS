@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>New Tab</title>
 <script>
-var CONSOLE_OS_VERSION="2026.11.22";
-var CONSOLE_OS_UPDATE_NOTES="Updated Depths of Ember, and added Forest Hunt game.";
+var CONSOLE_OS_VERSION="2026.11.23";
+var CONSOLE_OS_UPDATE_NOTES="Fixed so that your name in chat saves, added a security update, added an app to the appstore called Operius.";
 var CONSOLE_OS_SUGGESTIONS={googleFormUrl:"",googleEntryMessage:"",formspreeUrl:"https://formspree.io/f/mdeepvqv"};
 var CONSOLE_OS_UPDATE_URL="https://raw.githubusercontent.com/SolsticeHz/HTML-Console-OS/refs/heads/main/Console_OS.html";
 (function(){
@@ -1556,6 +1556,138 @@ return api;
 }
 return{create};
 })();
+const License=(function(){
+const ID_KEY="win11_chat_user_id_v1",LOCK_KEY="consoleos_license_lock",EVERY=240000,ROOT="nexus-shift/lic-82d5d26f17103aef40ad";
+const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];
+const OWNER={
+sign:"BM7NKLo13fzbONZKIjR4ZajCUM0an5b7Gm/W5C2BLFiNuuS3FGzcFa8ZXvUxcQMMmb8NLGEVNbfy7rBArFjXujE=",
+box:"BDW/+g1V+uwwwRqAwLFgmMpmmGJRBrr3fW9xATuVUC9WTGT3X0fy+g7tqpWflLQGEYgfKmGs/zPW7sCJeHLoVl4=",
+salt:"wwpSkoHYQ47UhMDGgzollQ==",
+iv:"zqeg1nVduACs3Dha",
+data:"LTK+ItTZ91Aejtkl6ebNqYreC0olK6Gl+esYoVdUoPTej7H0x/d2QDlKjgoPtZIhfPBcupRLUfIHsqIXIaAFRNuCpqifScwr58AVMyT7FKEF64ga9vW0/pqE57jd2WbpyB3g49VJzQyEzrhA7A9lYt5WvHIQsecgDShVazojEYDidRCmbImTRGgCL1Tw3fOQe/yF21wEjo1j4TpvuYgRm/WRynsI1jsPNWKGeEXl52tgrd3JqTCLrwPvC+xiPTbSS2ndinoKO2fj34eqVpiU6Jc4Ej70yknYN0EBDi2FWLFAwYHeY4i5XuQxaFwNRxyS/chcizjDssKj3GnaCM0Q/+juETgIRNoKjH253b/rSkaz7aMiGbp/iPlBahXUmOE15DLuwU7ItnXlDKzqQHblZ0gGtWdQMCFXIuKkaNL9OuT6pTnsPra6rJp+Nsj5ZEl/peFnL9cewAk0yy+jAnq4ZOQX9XPrFYSBSiHz2ypMfLCNNpS9yCpU5HqxwxYHH1O7"
+};
+const enc=new TextEncoder(),dec=new TextDecoder(),sc=window.crypto&&crypto.subtle;
+const EC={name:"ECDSA",namedCurve:"P-256"},DH={name:"ECDH",namedCurve:"P-256"},SIG={name:"ECDSA",hash:"SHA-256"},AES={name:"AES-GCM",length:256};
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const signed=m=>enc.encode([ROOT,m.id,m.locked?1:0,m.ts].join("|"));
+const stored=()=>{try{return JSON.parse(localStorage.getItem(LOCK_KEY)||"null");}catch(e){return null;}};
+const boot=stored(),locked=!!(boot&&boot.locked===true&&typeof boot.id==="string");
+let id=null,shown=false,queue=Promise.resolve(),verifyKey=null;
+try{
+id=locked?boot.id:localStorage.getItem(ID_KEY);
+if(!id)id="usr_"+Math.random().toString(36).substring(2,9)+Date.now().toString(36);
+localStorage.setItem(ID_KEY,id);
+}catch(e){}
+async function verify(m){
+try{
+if(!m||typeof m.id!=="string"||!(m.ts>0))return false;
+verifyKey=verifyKey||sc.importKey("raw",bin(OWNER.sign),EC,false,["verify"]);
+return await sc.verify(SIG,await verifyKey,bin(m.sig),signed(m));
+}catch(e){return false;}
+}
+function reload(){try{(window.top||window).location.reload();}catch(e){location.reload();}}
+function showLock(){
+if(shown)return;
+shown=true;
+if(window.ChatEngine)window.ChatEngine.suspend(true);
+if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+const el=document.createElement("div");
+el.style.cssText="position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;background:#101c38;color:#fff;font-family:system-ui,sans-serif";
+el.innerHTML='<div style="font-size:48px">🔒</div><h2>Access locked</h2><p>The owner has locked access for this copy. Contact the owner if you think this is a mistake.</p><p></p>';
+el.lastChild.textContent="Your ID: "+id;
+document.body.replaceChildren(el);
+}
+function link(paths,onData,onOpen){
+let stopped=false;
+const links=BROKERS.map(url=>{
+const l={client:null,timer:null,tries:0};
+const start=()=>{
+l.client=MiniMqtt.create({
+url,
+clientId:"nexus_lic_"+Math.random().toString(36).slice(2,10),
+onopen:()=>{l.tries=0;paths.forEach(p=>l.client.subscribe(ROOT+p));onOpen();},
+onmessage:(topic,bytes)=>{let d;try{d=JSON.parse(dec.decode(bytes));}catch(e){return;}onData(topic.slice(ROOT.length),d);},
+onclose:()=>{if(!stopped)l.timer=setTimeout(start,Math.min(60000,5000*++l.tries));}
+});
+l.client.connect();
+};
+start();
+return l;
+});
+const ready=l=>l.client&&l.client.isReady();
+return{
+ready:()=>links.some(ready),
+publish:(path,data)=>links.forEach(l=>{if(ready(l))l.client.publish(ROOT+path,JSON.stringify(data),{retain:true});}),
+close(){stopped=true;links.forEach(l=>{clearTimeout(l.timer);l.client.close();});}
+};
+}
+function device(){
+const u=navigator.userAgent,pick=list=>(list.find(x=>x[0].test(u))||[0,"Unknown"])[1];
+return pick([[/Edg\//,"Edge"],[/OPR\//,"Opera"],[/Firefox\//,"Firefox"],[/Chrome\//,"Chrome"],[/Safari\//,"Safari"]])+" on "+
+pick([[/CrOS/,"ChromeOS"],[/Windows/,"Windows"],[/Android/,"Android"],[/iPhone|iPad/,"iOS"],[/Mac/,"macOS"],[/Linux/,"Linux"]]);
+}
+async function record(){
+let name="";
+try{name=JSON.parse(localStorage.getItem("win11_desktop_settings")||"{}").chatName||"";}catch(e){}
+const eph=await sc.generateKey(DH,false,["deriveKey"]);
+const pub=await sc.importKey("raw",bin(OWNER.box),DH,false,[]);
+const key=await sc.deriveKey({name:"ECDH",public:pub},eph.privateKey,AES,false,["encrypt"]);
+const iv=crypto.getRandomValues(new Uint8Array(12));
+const data=await sc.encrypt({name:"AES-GCM",iv},key,enc.encode(JSON.stringify({id,name,device:device(),version:CONSOLE_OS_VERSION,seen:Date.now()})));
+return{k:b64(await sc.exportKey("raw",eph.publicKey)),iv:b64(iv),d:b64(data)};
+}
+function receive(m){
+queue=queue.then(async()=>{
+if(!m||m.id!==id||!await verify(m))return;
+let cur=stored();
+if(!cur||cur.id!==id||!await verify(cur)||m.ts>cur.ts){
+cur=m;
+try{localStorage.setItem(LOCK_KEY,JSON.stringify(m));}catch(e){if(m.locked)showLock();return;}
+}
+if(cur.locked!==shown)reload();
+}).catch(()=>{});
+}
+async function unlock(password){
+try{
+const base=await sc.importKey("raw",enc.encode(String(password).trim()),"PBKDF2",false,["deriveKey"]);
+const aes=await sc.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:bin(OWNER.salt),iterations:600000},base,AES,false,["decrypt"]);
+const keys=JSON.parse(dec.decode(await sc.decrypt({name:"AES-GCM",iv:bin(OWNER.iv)},aes,bin(OWNER.data))));
+const signKey=await sc.importKey("jwk",keys.sign,EC,false,["sign"]);
+const boxKey=await sc.importKey("jwk",keys.box,DH,false,["deriveKey"]);
+return{
+async read(r){
+try{
+const pub=await sc.importKey("raw",bin(r.k),DH,false,[]);
+const key=await sc.deriveKey({name:"ECDH",public:pub},boxKey,AES,false,["decrypt"]);
+return JSON.parse(dec.decode(await sc.decrypt({name:"AES-GCM",iv:bin(r.iv)},key,bin(r.d))));
+}catch(e){return null;}
+},
+async command(target,lock,prev){
+const m={id:target,locked:lock,ts:Math.max(Date.now(),prev?prev.ts+1:0)};
+m.sig=b64(await sc.sign(SIG,signKey,signed(m)));
+return m;
+}
+};
+}catch(e){return null;}
+}
+if(locked){
+showLock();
+try{localStorage.removeItem("consoleos_update_trial");}catch(e){}
+if(sc)verify(boot).then(ok=>{if(!ok){localStorage.removeItem(LOCK_KEY);reload();}});
+}
+if(sc&&id){
+let net=null;
+const checkIn=()=>record().then(r=>net.publish("/reg/"+id,r)).catch(()=>{});
+net=link(["/lock/"+id],(path,m)=>receive(m),checkIn);
+setInterval(checkIn,EVERY);
+}
+return{id,locked,link,verify,unlock};
+})();
+if(License.locked){
+window.__cosSwapping=true;
+throw new Error("Nexus OS: access locked by the owner");
+}
 (function(){
 "use strict";
 const CHANNEL_NAME="win11_global_community_chat_v2";
@@ -1984,7 +2116,8 @@ clockFormat:"12",
 showSearchBar:true,
 masterVolume:80,
 soundEffects:true,
-iconSize:"medium"
+iconSize:"medium",
+chatName:""
 };
 let currentSettings={...defaultSettings};
 const subscribers=[];
@@ -2030,6 +2163,8 @@ rootStyle.setProperty('--icon-w',dims.w+'px');
 rootStyle.setProperty('--icon-h',dims.h+'px');
 rootStyle.setProperty('--icon-emoji',dims.emoji+'px');
 rootStyle.setProperty('--icon-font',dims.font+'px');
+const nameBox=document.getElementById("chatUsernameInput");
+if(nameBox&&currentSettings.chatName&&nameBox!==document.activeElement)nameBox.value=String(currentSettings.chatName).slice(0,20);
 const sb=document.getElementById("tbSearchBox");
 if(sb){
 sb.style.display=currentSettings.showSearchBar?"flex":"none";
@@ -2038,6 +2173,12 @@ if(typeof updateClock==='function'){
 updateClock();
 }
 subscribers.forEach(fn=>{try{fn(currentSettings);}catch(e){}});
+}
+function saveChatName(value){
+const name=value.trim().slice(0,20);
+if(!name||name===currentSettings.chatName)return;
+currentSettings={...currentSettings,chatName:name};
+try{localStorage.setItem(STORAGE_KEY,JSON.stringify(currentSettings));}catch(e){}
 }
 function registerTab(tabConfig){
 tabs.push(tabConfig);
@@ -2086,7 +2227,7 @@ renderContent();
 return ok;
 }
 function resetDefaults(){
-currentSettings={...defaultSettings};
+currentSettings={...defaultSettings,chatName:currentSettings.chatName};
 saveSettings();
 renderContent();
 }
@@ -2096,6 +2237,12 @@ updateAndSave({theme:currentSettings.theme==='light'?'dark':'light'});
 return{
 init:function(){
 loadSettings();
+const nameBox=document.getElementById("chatUsernameInput");
+if(nameBox){
+saveChatName(nameBox.value);
+nameBox.addEventListener("input",()=>saveChatName(nameBox.value));
+nameBox.addEventListener("blur",()=>{if(currentSettings.chatName)nameBox.value=currentSettings.chatName;});
+}
 renderSidebar();
 renderContent();
 },
@@ -2372,7 +2519,7 @@ return{download,parse,apply,MAX_BYTES};
 })();
 const PerfStorage=(function(){
 const KEY_INFO={
-[LS_KEYS.settings]:"Desktop settings: theme, wallpaper, accent color, clock format, search bar, audio",
+[LS_KEYS.settings]:"Desktop settings: theme, wallpaper, accent color, clock format, search bar, audio, chat name",
 [LS_KEYS.chat]:"Global Chat history cache (most recent 100 messages)",
 [LS_KEYS.layout]:"Desktop layout: icon positions and folders",
 [LS_KEYS.pins]:"Apps, games and folders pinned to the taskbar",
@@ -2415,7 +2562,7 @@ if(k===LS_KEYS.settings){
 const s=JSON.parse(v);
 const wall=SettingsManager.isDefaultBg(s.background)?"default":
 (s.bgType==="custom"?"uploaded image":(s.bgType==="url"?"image URL":"preset gradient"));
-return`Theme: ${s.theme||"dark"} · Wallpaper: ${wall} · Accent: ${s.accentColor||"default"} · Clock: ${s.clockFormat||"12"}h · Volume: ${s.masterVolume??80}%`;
+return`Theme: ${s.theme||"dark"} · Wallpaper: ${wall} · Accent: ${s.accentColor||"default"} · Clock: ${s.clockFormat||"12"}h · Volume: ${s.masterVolume??80}% · Chat name: ${s.chatName||"not set"}`;
 }
 if(k===LS_KEYS.chat){
 const m=JSON.parse(v);
@@ -3500,7 +3647,7 @@ box.appendChild(m);
 let input=null;
 if(o.input){
 input=document.createElement("input");
-input.type="text";
+input.type=o.input.type||"text";
 input.className="settings-input dlg-input";
 input.maxLength=o.input.max||100;
 input.value=o.input.value||"";
@@ -3542,7 +3689,7 @@ return{
 show,
 confirm:(c,o)=>show(c,{title:o.title,message:o.message,escValue:false,
 buttons:[{label:"Cancel",value:false},{label:o.okLabel||"OK",value:true,primary:true,danger:!!o.danger}]}),
-prompt:(c,o)=>show(c,{title:o.title,message:o.message,escValue:null,input:{value:o.value||"",selectBase:!!o.selectBase,max:o.max},
+prompt:(c,o)=>show(c,{title:o.title,message:o.message,escValue:null,input:{value:o.value||"",selectBase:!!o.selectBase,max:o.max,type:o.type},
 buttons:[{label:"Cancel",value:null},{label:o.okLabel||"OK",value:"ok",primary:true}]}),
 alert:(c,o)=>show(c,{title:o.title,message:o.message,escValue:true,buttons:[{label:"OK",value:true,primary:true}]}),
 choice:(c,o)=>show(c,{title:o.title,message:o.message,escValue:null,buttons:o.buttons})
@@ -5919,6 +6066,9 @@ window:{width:420,height:460},mount:TodoApp},
 {id:"calculator",type:"app",name:"Calculator",icon:"🧮",category:"Tools",
 description:"Basic calculator with keyboard support.",
 window:{width:320,height:440},mount:CalculatorApp},
+{id:"license-manager",type:"app",name:"License Manager",icon:"🔐",category:"Tools",
+description:"Owner only. View every copy of this software and lock or unlock its access. Password required.",
+window:{width:640,height:480},mount:LicenseManagerApp,ownerOnly:true},
 {id:"timer",type:"app",name:"Stopwatch & Timer",icon:"⏱️",category:"Tools",
 description:"Stopwatch with laps and a countdown timer with an alarm and a “Time’s up” notification.",
 window:{width:380,height:420},mount:TimerApp},
@@ -5934,14 +6084,10 @@ window:{width:760,height:540},mount:PhotoViewerApp,system:true},
 {id:"media-player",type:"app",name:"Media Player",icon:"🎬",category:"Tools",
 description:"Plays videos saved in File Manager.",
 window:{width:820,height:560},mount:MediaPlayerApp,system:true},
-{id:"wikipedia",type:"link",name:"Wikipedia",icon:"📖",category:"Reference",
-description:"The free online encyclopedia.",url:"https://en.m.wikipedia.org/"},
-{id:"excalidraw",type:"link",name:"Excalidraw",icon:"✏️",category:"Creative",
-description:"Virtual whiteboard for sketching diagrams.",url:"https://excalidraw.com/"},
 {id:"photopea",type:"link",name:"Photopea",icon:"🖌️",category:"Creative",
 description:"Free online image editor.",url:"https://www.photopea.com/"},
-{id:"desmos",type:"link",name:"Desmos Graphing",icon:"📈",category:"Reference",
-description:"Online graphing calculator.",url:"https://www.desmos.com/calculator"}
+{id:"operius",type:"link",name:"Operius",icon:"☄️",category:"Fun",
+description:"Arcade style, fast-paced spaceship shooter",url:"https://mizumath.com/study3/cloperius.html"},
 ];
 (function(){
 const seen=new Set();
@@ -6230,7 +6376,7 @@ if(!(btn.dataset.act==='uninstall'&&confirmId===id)){
 if(confirmTimer)clearTimeout(confirmTimer);
 confirmId=null;
 }
-if(btn.dataset.act==='install')AppStore.install(id);
+if(btn.dataset.act==='install')getApp(id);
 else if(btn.dataset.act==='desktop'){
 if(Desktop.hasShortcut('store:'+id))Desktop.removeShortcut('store:'+id);
 else Desktop.addShortcut('store:'+id);
@@ -6250,6 +6396,15 @@ AppStore.uninstall(id);
 else if(btn.dataset.act==='open')AppStore.launch(id);
 else if(btn.dataset.act==='delete')AppStore.removeCustom(id);
 });
+async function getApp(id){
+const entry=AppStore.find(id);
+if(entry&&entry.ownerOnly){
+const pw=await AppDialog.prompt(body,{title:'Password required',message:'Enter the owner password to download '+entry.name+'.',okLabel:'Download',type:'password'});
+if(pw===null)return;
+if(!await License.unlock(pw)){AppDialog.alert(body,{title:'Wrong password',message:'That password is not correct.'});return;}
+}
+AppStore.install(id);
+}
 q('.as-search').addEventListener('input',e=>{query=e.target.value;render();});
 const msg=q('#asMsg');
 function submitCustom(){
@@ -6385,6 +6540,79 @@ save();render();
 });
 body.querySelector('.td-clear').addEventListener('click',()=>{tasks=tasks.filter(t=>!t.done);save();render();});
 render();
+}
+function LicenseManagerApp(body,ctx){
+body.innerHTML=`
+    <div class="td-root">
+      <form class="td-add">
+        <input type="password" class="settings-input" placeholder="Owner password" maxlength="100" autocomplete="off" />
+        <button type="submit" class="settings-btn">Unlock</button>
+      </form>
+      <div class="td-list"></div>
+      <div class="td-foot"><span class="td-count">Enter your password to continue.</span></div>
+    </div>`;
+const form=body.querySelector('.td-add'),input=form.querySelector('input'),list=body.querySelector('.td-list'),status=body.querySelector('.td-count');
+const records=ctx.storage.get('records',{}),locks=ctx.storage.get('locks',{}),users=new Map();
+let owner=null,net=null,timer=null,busy=false,closed=false;
+async function addRecord(id,r){
+const u=await owner.read(r);
+if(closed||!u||u.id!==id||(users.has(id)&&users.get(id).seen>=u.seen))return;
+users.set(id,u);records[id]=r;
+ctx.storage.set('records',records);
+render();
+}
+async function addLock(m){
+if(!await License.verify(m)||closed||(locks[m.id]&&locks[m.id].ts>=m.ts))return;
+locks[m.id]=m;
+ctx.storage.set('locks',locks);
+render();
+}
+async function setLock(id,lock){
+if(lock&&!await AppDialog.confirm(body,{title:'Lock access?',message:'This copy will be locked until you unlock it.',okLabel:'Lock',danger:true}))return;
+const m=await owner.command(id,lock,locks[id]);
+net.publish('/lock/'+id,m);
+addLock(m);
+}
+function render(){
+const now=Date.now();
+const ids=Array.from(new Set([...users.keys(),...Object.keys(locks)])).sort((a,b)=>((users.get(b)||{}).seen||0)-((users.get(a)||{}).seen||0));
+const online=ids.filter(id=>users.has(id)&&now-users.get(id).seen<540000).length;
+status.textContent=`${ids.length} cop${ids.length===1?'y':'ies'} · ${online} online · ${net.ready()?'Connected':'Offline, changes send on reconnect'}`;
+list.innerHTML=ids.length?'':'<div class="td-empty">Waiting for copies to check in...</div>';
+ids.forEach(id=>{
+const u=users.get(id),isLocked=!!(locks[id]&&locks[id].locked),mine=id===License.id;
+const row=document.createElement('div');
+row.className='td-item';
+row.innerHTML='<span class="td-text" style="white-space:pre-line"></span><button class="settings-btn"></button>';
+row.firstChild.textContent=`${isLocked?'🔒':u&&now-u.seen<540000?'🟢':'⚪'} ${(u&&u.name)||'Unknown'}${mine?' (this device)':''}\n${u?`${u.device} · v${u.version} · Last seen ${new Date(u.seen).toLocaleString()}`:'No details received'}\n${id}`;
+const btn=row.lastChild;
+btn.textContent=isLocked?'Unlock':'Lock';
+btn.hidden=mine&&!isLocked;
+btn.addEventListener('click',()=>setLock(id,!isLocked));
+list.appendChild(row);
+});
+}
+form.addEventListener('submit',async e=>{
+e.preventDefault();
+if(busy||owner)return;
+busy=true;
+status.textContent='Checking...';
+const res=await License.unlock(input.value);
+busy=false;
+input.value='';
+if(closed)return;
+if(!res){status.textContent='Wrong password.';return;}
+owner=res;
+form.style.display='none';
+net=License.link(['/reg/+','/lock/+'],(path,data)=>{
+const [,kind,id]=path.split('/');
+if(kind==='reg')addRecord(id,data);else addLock(data);
+},()=>{render();setTimeout(()=>Object.values(locks).forEach(m=>net.publish('/lock/'+m.id,m)),3000);});
+Object.keys(records).forEach(id=>addRecord(id,records[id]));
+timer=setInterval(render,15000);
+render();
+});
+ctx.onClose(()=>{closed=true;clearInterval(timer);if(net)net.close();});
 }
 function CalculatorApp(body,ctx){
 const KEYS=[
