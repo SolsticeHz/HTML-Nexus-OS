@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>New Tab</title>
 <script>
-var CONSOLE_OS_VERSION="2026.11.27";
-var CONSOLE_OS_UPDATE_NOTES="Fixed Operius,";
+var CONSOLE_OS_VERSION="2026.11.28";
+var CONSOLE_OS_UPDATE_NOTES="Updated License Manager app, Updated Depths of Ember game, Added a game called Among Us Online, and updated where fullscreen and refresh buttons are on windowed iframes.";
 var CONSOLE_OS_SUGGESTIONS={googleFormUrl:"",googleEntryMessage:"",formspreeUrl:"https://formspree.io/f/mdeepvqv"};
 var CONSOLE_OS_UPDATE_URL="https://raw.githubusercontent.com/SolsticeHz/HTML-Console-OS/refs/heads/main/Console_OS.html";
 (function(){
@@ -1639,6 +1639,7 @@ return l;
 const ready=l=>l.client&&l.client.isReady();
 return{
 ready:()=>links.some(ready),
+refresh:()=>links.forEach(l=>ready(l)&&paths.forEach(p=>l.client.subscribe(ROOT+p))),
 publish:(path,data,expiry)=>links.forEach(l=>{if(ready(l))l.client.publish(ROOT+path,JSON.stringify(data),{retain:true,expiry});}),
 close(){stopped=true;links.forEach(l=>{clearTimeout(l.timer);l.client.close();});}
 };
@@ -4595,7 +4596,8 @@ items:[
 {name:"Mario Kart 64",url:"https://peekaboom-proxy.github.io/__px/https://arcadespot.com/game/Mario-kart-64/",icon:"🏎️"},
 {name:"Super Smash Bros Flash 2 (v1.4)",url:"https://peekaboom-proxy.github.io/__px/https://solsticehz.github.io/SSF2/",icon:"✊"},
 {name:"Depths of Ember (2.5D RPG)",url:"https://peekaboom-proxy.github.io/__px/https://solsticehz.github.io/Depths-of-Ember/",icon:"🔥"},
-{name:"Forest Hunt",url:"https://peekaboom-proxy.github.io/__px/https://solsticehz.github.io/ForestHunt/",icon:"🌳"}
+{name:"Forest Hunt",url:"https://peekaboom-proxy.github.io/__px/https://solsticehz.github.io/ForestHunt/",icon:"🌳"},
+{name:"Among Us: Online",url:"https://peekaboom-proxy.github.io/__px/https://stgames.top/unity/amongus/",icon:"🚨"}
 ]
 },
 {
@@ -4726,11 +4728,6 @@ mount:(body,ctx)=>mount(body,ctx,item,AppWindows.winId(id))});
 function mount(body,ctx,item,wid){
 body.innerHTML=`
       <div class="rn-root">
-        <div class="fm-bar">
-          <button type="button" class="fm-ibtn" data-a="reload" title="Reload">↻ Reload</button>
-          <button type="button" class="fm-ibtn" data-a="full" title="Full screen">⛶ Fullscreen</button>
-          <span class="rn-note">Minimizing keeps this running</span>
-        </div>
         <iframe class="rn-frame" title="" allowfullscreen></iframe>
       </div>`;
 const frame=body.querySelector('.rn-frame');
@@ -4738,8 +4735,15 @@ frame.title=item.name;
 frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-top-navigation-by-user-activation allow-pointer-lock allow-modals allow-downloads');
 frame.setAttribute('allow','autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write; gamepad; accelerometer; gyroscope');
 frame.src=item.url;
-body.querySelector('[data-a="reload"]').addEventListener('click',()=>{frame.src=item.url;});
-body.querySelector('[data-a="full"]').addEventListener('click',()=>{try{frame.requestFullscreen();}catch(e){}});
+const ctl=body.closest('.win11-window').querySelector('.win-controls');
+[['⛶','Full screen',()=>{try{frame.requestFullscreen();}catch(e){}}],['↻','Reload',()=>{frame.src=item.url;}]].forEach(([s,n,f])=>{
+const b=document.createElement('button');
+b.className='win-btn';
+b.title=n;
+b.textContent=s;
+b.addEventListener('click',f);
+ctl.prepend(b);
+});
 const onBlur=()=>setTimeout(()=>{
 if(document.activeElement===frame&&!WindowManager.isClosed(wid)&&!WindowManager.isFocused(wid))WindowManager.focus(wid);
 },0);
@@ -6611,6 +6615,7 @@ body.innerHTML=`
               <option value="3">Hide if unseen for 3 months</option>
               <option value="6">Hide if unseen for 6 months</option>
             </select>
+            <button class="settings-btn settings-btn-secondary lm-refresh" title="Fetch the latest check-ins">↻ Refresh</button>
           </div>
           <div class="td-list lm-copies"></div>
         </div>
@@ -6618,7 +6623,7 @@ body.innerHTML=`
           <form class="lm-compose">
             <select class="settings-input lm-to" aria-label="Send to"></select>
             <textarea class="settings-input" maxlength="240" placeholder="Write an announcement..."></textarea>
-            <button type="submit" class="settings-btn">Send</button>
+            <div class="dlg-actions"><button type="button" class="settings-btn settings-btn-secondary lm-clear">Clear sent</button><button type="submit" class="settings-btn">Send</button></div>
           </form>
           <div class="td-list lm-sent"></div>
         </div>
@@ -6627,7 +6632,7 @@ body.innerHTML=`
     </div>`;
 const q=s=>body.querySelector(s);
 const form=q('.lm-login'),input=form.querySelector('input'),main=q('.lm-main'),search=q('.as-search'),hideSel=q('.lm-hide'),list=q('.lm-copies');
-const compose=q('.lm-compose'),to=q('.lm-to'),text=compose.querySelector('textarea'),sentList=q('.lm-sent'),status=q('.td-count');
+const compose=q('.lm-compose'),to=q('.lm-to'),text=compose.querySelector('textarea'),sentList=q('.lm-sent'),status=q('.td-count'),clear=q('.lm-clear'),refresh=q('.lm-refresh');
 const records=ctx.storage.get('records',{}),locks=ctx.storage.get('locks',{}),labels=ctx.storage.get('labels',{}),users=new Map();
 let sent=ctx.storage.get('sent',[]);
 if(!Array.isArray(sent))sent=[];
@@ -6770,6 +6775,18 @@ render();
 }));
 search.addEventListener('input',render);
 hideSel.addEventListener('change',()=>{ctx.storage.set('hideAfter',Number(hideSel.value));render();});
+refresh.addEventListener('click',()=>{
+refresh.disabled=true;
+setTimeout(()=>{refresh.disabled=false;},2000);
+net.refresh();
+render();
+});
+clear.addEventListener('click',async()=>{
+if(!sent.length||!await AppDialog.confirm(body,{title:'Clear sent announcements?',message:'This clears your list of sent messages. Copies that already got one keep it.',okLabel:'Clear',danger:true})||closed)return;
+sent=[];
+ctx.storage.set('sent',sent);
+render();
+});
 list.addEventListener('click',e=>{
 const btn=e.target.closest('[data-do]');
 if(!btn)return;
