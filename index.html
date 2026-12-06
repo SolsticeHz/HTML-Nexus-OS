@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>New Tab</title>
 <script>
-var CONSOLE_OS_VERSION="2026.11.28";
-var CONSOLE_OS_UPDATE_NOTES="Updated License Manager app, Updated Depths of Ember game, Added a game called Among Us Online, and updated where fullscreen and refresh buttons are on windowed iframes.";
+var CONSOLE_OS_VERSION="2026.11.30";
+var CONSOLE_OS_UPDATE_NOTES="Added a blur toggle to settings, Fixed minor bugs, Improved speed, Fixed 2 Player Ragdoll Fight, added Cinejoy to replace Flystream, Updated License Manager app.";
 var CONSOLE_OS_SUGGESTIONS={googleFormUrl:"",googleEntryMessage:"",formspreeUrl:"https://formspree.io/f/mdeepvqv"};
 var CONSOLE_OS_UPDATE_URL="https://raw.githubusercontent.com/SolsticeHz/HTML-Console-OS/refs/heads/main/Console_OS.html";
 (function(){
@@ -60,7 +60,7 @@ if(s&&s.theme==='light')document.documentElement.setAttribute('data-theme','ligh
 --accent-text:var(--accent-color);
 --desktop-bg:linear-gradient(135deg,#101c38,#221547,#3d1547);
 --win-border:rgba(255,255,255,0.12);
---win-bg:rgba(30,30,30,0.95);
+--win-bg:rgb(30,30,30);
 --win-shadow:0 16px 48px rgba(0,0,0,0.6),0 0 0 1px rgba(255,255,255,0.05) inset;
 --titlebar-bg:rgba(45,45,45,0.7);
 --surface-1:rgba(22,22,22,0.85);
@@ -99,7 +99,7 @@ color-scheme:light;
 --desktop-bg:linear-gradient(135deg,#cfe3ff,#e4d9ff,#ffd9ec);
 --accent-text:color-mix(in srgb,var(--accent-color) 55%,#000 45%);
 --win-border:rgba(0,0,0,0.14);
---win-bg:rgba(243,243,247,0.96);
+--win-bg:rgb(243,243,247);
 --win-shadow:0 16px 48px rgba(0,0,0,0.28),0 0 0 1px rgba(255,255,255,0.4) inset;
 --titlebar-bg:rgba(255,255,255,0.75);
 --surface-1:rgba(250,250,252,0.9);
@@ -238,7 +238,6 @@ background:var(--win-bg);
 border:1px solid var(--win-border);
 border-radius:10px;
 box-shadow:var(--win-shadow);
-backdrop-filter:blur(25px);
 z-index:1000;
 display:flex;
 flex-direction:column;
@@ -921,6 +920,7 @@ animation:glSpin 0.9s linear infinite;
 .lm-info{min-width:0;white-space:pre-line;overflow-wrap:anywhere}
 .lm-row .lm-info{flex-basis:240px}
 .lm-actions{display:flex;gap:6px;flex-wrap:wrap}
+:root[data-nb~="t"] :is(#taskbar,#startMenu,#searchFlyout),:root[data-nb~="m"] :is(#ctxMenu,#quickSettings,#notifCenter,.toast,#thumbCard,.info-bubble,.cu-card,.cu-pill,.dlg-overlay,#snapPreview,#fullscreenExitBtn,.preset-bg-name){backdrop-filter:none}
 .lm-compose{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .lm-compose .settings-input,.lm-box .settings-input{flex:none;font-family:inherit}
 .lm-compose textarea,.lm-box textarea{resize:vertical;min-height:64px;max-height:140px}
@@ -1639,7 +1639,6 @@ return l;
 const ready=l=>l.client&&l.client.isReady();
 return{
 ready:()=>links.some(ready),
-refresh:()=>links.forEach(l=>ready(l)&&paths.forEach(p=>l.client.subscribe(ROOT+p))),
 publish:(path,data,expiry)=>links.forEach(l=>{if(ready(l))l.client.publish(ROOT+path,JSON.stringify(data),{retain:true,expiry});}),
 close(){stopped=true;links.forEach(l=>{clearTimeout(l.timer);l.client.close();});}
 };
@@ -1719,9 +1718,9 @@ try{localStorage.removeItem("consoleos_update_trial");}catch(e){}
 if(sc)verify(boot).then(ok=>{if(!ok){localStorage.removeItem(LOCK_KEY);reload();}});
 }
 if(sc&&id){
-let net=null;
+let net=null,ping=0;
 checkIn=()=>record().then(r=>net.publish("/reg/"+id,r)).catch(()=>{});
-net=link(["/lock/"+id,"/note/all/+","/note/"+id+"/+"],(path,m)=>path.startsWith("/note/")?announce(m):receive(m),()=>checkIn());
+net=link(["/lock/"+id,"/note/all/+","/note/"+id+"/+","/ping"],(path,m)=>path==="/ping"?Date.now()-ping>5000&&(ping=Date.now(),checkIn()):path.startsWith("/note/")?announce(m):receive(m),()=>checkIn());
 setInterval(checkIn,EVERY);
 }
 return{id,locked,link,verify,unlock};
@@ -2205,6 +2204,7 @@ rootStyle.setProperty('--icon-w',dims.w+'px');
 rootStyle.setProperty('--icon-h',dims.h+'px');
 rootStyle.setProperty('--icon-emoji',dims.emoji+'px');
 rootStyle.setProperty('--icon-font',dims.font+'px');
+document.documentElement.dataset.nb=[['blurBar','t'],['blurMenu','m']].filter(([k])=>currentSettings[k]===false).map(([,c])=>c).join(' ');
 const nameBox=document.getElementById("chatUsernameInput");
 if(nameBox&&currentSettings.chatName&&nameBox!==document.activeElement)nameBox.value=String(currentSettings.chatName).slice(0,20);
 const sb=document.getElementById("tbSearchBox");
@@ -2997,6 +2997,7 @@ container.innerHTML=`
           <span id="themeLabel">${isDark?'🌙 Dark mode':'☀️ Light mode'}</span>
           <button id="themeToggle" class="theme-switch ${isDark?'on':''}" role="switch" aria-checked="${isDark}" aria-label="Toggle dark mode" title="Toggle dark / light mode"><span class="knob"></span></button>
         </div>
+        ${[['blurBar','Blur taskbar & Start menu'],['blurMenu','Blur menus & popups']].map(([k,n])=>`<div class="settings-row"><span>${n}</span><input type="checkbox" class="blur-toggle" data-k="${k}" ${settings[k]!==false?'checked':''} style="width: 18px; height: 18px; cursor: pointer;" /></div>`).join('')}
       </div>
 
       <!-- Accent Color Selection -->
@@ -3061,6 +3062,7 @@ updateFn({clockFormat:e.target.value});
 container.querySelector('#showSearchToggle')?.addEventListener('change',(e)=>{
 updateFn({showSearchBar:e.target.checked});
 });
+container.querySelectorAll('.blur-toggle').forEach(c=>c.addEventListener('change',()=>updateFn({[c.dataset.k]:c.checked})));
 }
 });
 SettingsManager.registerTab({
@@ -4603,7 +4605,7 @@ items:[
 {
 title:"Multiplayer Games",
 items:[
-{name:"2 Player Ragdoll Fight",url:"https://peekaboom-proxy.github.io/__px/https://ragdollhit2.github.io/ragdoll-hit-stickman",icon:"⚔️"},
+{name:"2 Player Ragdoll Fight",url:"https://peekaboom-proxy.github.io/__px/https://game.azgame.io/ragdoll-hit-stickman/",icon:"⚔️"},
 {name:"2 Player Tag",url:"https://peekaboom-proxy.github.io/__px/https://taggame.io/",icon:"🏃"},
 {name:"2P Tag (Backup)",url:"https://peekaboom-proxy.github.io/__px/https://cpsgames.org/game/tag",icon:"🏃"},
 {name:"2 Player Bunny",url:"https://peekaboom-proxy.github.io/__px/https://taggame.io/poor-bunny",icon:"🐰"},
@@ -4623,7 +4625,7 @@ title:"Music & Television",
 items:[
 {name:"Waveform Music",url:"https://waveform2.netlify.app",icon:"🎵"},
 {name:"Waveform Music (Backup)",url:"https://peekaboom-proxy.github.io/__px/https://waveform2.netlify.app",icon:"🎶"},
-{name:"Internet Music Archive",url:"https://peekaboom-proxy.github.io/__px/https://archive.org/",icon:"🎙"},
+{name:"Cinejoy: Anime, TV",url:"https://invisiproxy.com/s?cache=1552178674",icon:"🎥"},
 {name:"Flystream: Anime, TV",url:"https://peekaboom-proxy.github.io/__px/https://flystream.net/",icon:"📺"},
 {name:"AZMovies",url:"https://peekaboom-proxy.github.io/__px/https://www.azmovies.net/",icon:"🎬"}
 ]
@@ -6615,7 +6617,7 @@ body.innerHTML=`
               <option value="3">Hide if unseen for 3 months</option>
               <option value="6">Hide if unseen for 6 months</option>
             </select>
-            <button class="settings-btn settings-btn-secondary lm-refresh" title="Fetch the latest check-ins">↻ Refresh</button>
+            <button class="settings-btn settings-btn-secondary lm-refresh" title="Ask online copies to check in now">↻ Refresh</button>
           </div>
           <div class="td-list lm-copies"></div>
         </div>
@@ -6633,13 +6635,13 @@ body.innerHTML=`
 const q=s=>body.querySelector(s);
 const form=q('.lm-login'),input=form.querySelector('input'),main=q('.lm-main'),search=q('.as-search'),hideSel=q('.lm-hide'),list=q('.lm-copies');
 const compose=q('.lm-compose'),to=q('.lm-to'),text=compose.querySelector('textarea'),sentList=q('.lm-sent'),status=q('.td-count'),clear=q('.lm-clear'),refresh=q('.lm-refresh');
-const records=ctx.storage.get('records',{}),locks=ctx.storage.get('locks',{}),labels=ctx.storage.get('labels',{}),users=new Map();
+const records=ctx.storage.get('records',{}),locks=ctx.storage.get('locks',{}),labels=ctx.storage.get('labels',{}),removed=ctx.storage.get('removed',{}),users=new Map();
 let sent=ctx.storage.get('sent',[]);
 if(!Array.isArray(sent))sent=[];
 let owner=null,net=null,timer=null,busy=false,sending=false,closed=false;
 let view='copies',filter='All',toOptions='';
 hideSel.value=String(ctx.storage.get('hideAfter',0));
-const allIds=()=>Array.from(new Set([...users.keys(),...Object.keys(locks)])).sort((a,b)=>((users.get(b)||{}).seen||0)-((users.get(a)||{}).seen||0));
+const allIds=()=>Array.from(new Set([...users.keys(),...Object.keys(locks)])).filter(id=>!(id in removed)||((users.get(id)||{}).seen||0)>removed[id]).sort((a,b)=>((users.get(b)||{}).seen||0)-((users.get(a)||{}).seen||0));
 const nameOf=id=>String((labels[id]&&labels[id].nick)||(users.get(id)||{}).name||'Unknown');
 async function addRecord(id,r){
 const u=await owner.read(r);
@@ -6709,7 +6711,7 @@ if(isLocked&&l.reason)lines.push('Lock message: '+l.reason);
 const row=document.createElement('div');
 row.className='td-item lm-row';
 row.dataset.id=id;
-row.innerHTML=`<span class="td-text lm-info"></span><div class="lm-actions"><button class="settings-btn settings-btn-secondary" data-do="edit">Edit</button><button class="settings-btn settings-btn-secondary" data-do="message">Message</button><button class="settings-btn" data-do="lock">${isLocked?'Unlock':'Lock'}</button></div>`;
+row.innerHTML=`<span class="td-text lm-info"></span><div class="lm-actions"><button class="settings-btn settings-btn-secondary" data-do="edit">Edit</button><button class="settings-btn settings-btn-secondary" data-do="message">Message</button><button class="settings-btn settings-btn-secondary" data-do="remove" title="Hide until it checks in again">Remove</button><button class="settings-btn" data-do="lock">${isLocked?'Unlock':'Lock'}</button></div>`;
 row.firstChild.textContent=lines.join('\n');
 row.querySelector('[data-do="lock"]').hidden=mine&&!isLocked;
 return row;
@@ -6777,8 +6779,9 @@ search.addEventListener('input',render);
 hideSel.addEventListener('change',()=>{ctx.storage.set('hideAfter',Number(hideSel.value));render();});
 refresh.addEventListener('click',()=>{
 refresh.disabled=true;
-setTimeout(()=>{refresh.disabled=false;},2000);
-net.refresh();
+refresh.textContent='Pinging...';
+setTimeout(()=>{refresh.disabled=false;refresh.textContent='↻ Refresh';},4000);
+net.publish('/ping',{ts:Date.now()},30);
 render();
 });
 clear.addEventListener('click',async()=>{
@@ -6793,6 +6796,11 @@ if(!btn)return;
 const id=btn.closest('.lm-row').dataset.id;
 if(btn.dataset.do==='edit')editLabel(id);
 else if(btn.dataset.do==='message'){show('notes');to.value=id;text.focus();}
+else if(btn.dataset.do==='remove'){
+removed[id]=(users.get(id)||{}).seen||0;
+ctx.storage.set('removed',removed);
+render();
+}
 else setLock(id,!(locks[id]&&locks[id].locked));
 });
 compose.addEventListener('submit',async e=>{
