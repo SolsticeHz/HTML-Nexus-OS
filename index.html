@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>New Tab</title>
 <script>
-var CONSOLE_OS_VERSION="2026.12.2";
+var CONSOLE_OS_VERSION="2026.12.3";
 var CONSOLE_OS_UPDATE_NOTES="Fixed window drag lag, fixed Start Menu lag, fixed badly colored icons, added Skull hotel, added sticky note resizing, made it so the add your own link in appstore ads proxy url and works, and added cross origin isolation.";
 var CONSOLE_OS_SUGGESTIONS={googleFormUrl:"",googleEntryMessage:"",formspreeUrl:"https://formspree.io/f/mdeepvqv"};
 var CONSOLE_OS_UPDATE_URL="https://raw.githubusercontent.com/SolsticeHz/HTML-Console-OS/refs/heads/main/Console_OS.html";
@@ -2284,20 +2284,17 @@ sort:'🔤↕|#94a3b8|M15 10V5c0-1.38.62-2 2-2s2 .62 2 2v5m0-3h-4m4 14h-4l4-7h-4
 desktop:'🖥|#38bdf8|M3 5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zm4 15h10m-8-4v4m6-4v4',
 play:'▶|#34d399|M6 4v16a1 1 0 0 0 1.524.852l13-8a1 1 0 0 0 0-1.704l-13-8A1 1 0 0 0 6 4|1'},M={};
 let built=false;
-const kept=[];
 for(const k in T)for(const c of T[k].split('|')[0])M[c]=k;
 function build(){
 if(built)return;
 built=true;
-const U=[],D=(d,f,c)=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"'+(f?' fill="'+c+'"':' fill="none" stroke="'+c+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')+'>'+d.split(';').map(p=>'<path d="'+p+'"/>').join('')+'</svg>');
+const D=(d,f,c)=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"'+(f?' fill="'+c+'"':' fill="none" stroke="'+c+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')+'>'+d.split(';').map(p=>'<path d="'+p+'"/>').join('')+'</svg>');
 const s=document.createElement('style');
 s.textContent=Object.keys(T).map(k=>{
 const[,c,d,f]=T[k].split('|'),m=D(d,f,'#000'),b=c&&D(d,f,c);
-U.push(b||m);
 return':root[data-ic=new] .i-'+k+'{--m:url("'+m+'");'+(b?'background:url("'+b+'") center/contain no-repeat':'background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat')+'}';
 }).join('\n');
 document.head.appendChild(s);
-(window.requestIdleCallback||setTimeout)(()=>U.forEach(u=>{const i=new Image();i.src=u;kept.push(i);}));
 }
 return{name:v=>M[String(v).replace(/\ufe0f/g,'')],build};
 })();
@@ -4559,9 +4556,11 @@ hidePreview();
 if(d.active){
 cancelAnimationFrame(d.raf);
 const s=w.el.style;
-s.transform=s.willChange=s.transition='';
+s.transform=s.willChange='';
 s.left=d.x+'px';
 s.top=d.y+'px';
+void w.el.offsetWidth;
+s.transition='';
 }
 if(!d.active||!d.zone||e.type==='pointercancel')return;
 applyGeom(w.el,d.start);
