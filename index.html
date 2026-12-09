@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>New Tab</title>
 <script>
-var CONSOLE_OS_VERSION="2026.12.1";
-var CONSOLE_OS_UPDATE_NOTES="Fixed bug where Locking could be stopped, added a new icon scheme which can be toiggled off, revamped sounds as well, added two COD Zombies games.";
+var CONSOLE_OS_VERSION="2026.12.2";
+var CONSOLE_OS_UPDATE_NOTES="Fixed window drag lag, fixed Start Menu lag, fixed badly colored icons, added Skull hotel, added sticky note resizing, made it so the add your own link in appstore ads proxy url and works, and added cross origin isolation.";
 var CONSOLE_OS_SUGGESTIONS={googleFormUrl:"",googleEntryMessage:"",formspreeUrl:"https://formspree.io/f/mdeepvqv"};
 var CONSOLE_OS_UPDATE_URL="https://raw.githubusercontent.com/SolsticeHz/HTML-Console-OS/refs/heads/main/Console_OS.html";
 (function(){
@@ -766,7 +766,7 @@ transition:background 0.15s,transform 0.1s,border-color 0.15s;
 }
 .game-tile:hover{background:var(--hover-bg);border-color:var(--line-strong);transform:translateY(-2px)}
 .game-tile:active{transform:translateY(0)}
-.game-tile-icon{font-size:28px;margin-bottom:6px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.3))}
+.game-tile-icon{font-size:28px;margin-bottom:6px;text-shadow:0 2px 4px rgba(0,0,0,0.3)}
 .game-tile-name{
 font-size:11px;
 color:var(--tile-text);
@@ -930,7 +930,7 @@ animation:glSpin 0.9s linear infinite;
 .sn-meta{font-size:11px;color:var(--text-muted);margin-left:auto}
 .sn-board{flex:1;min-height:0;overflow-y:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));grid-auto-rows:190px;gap:12px;align-content:start}
 .sn-empty{grid-column:1 / -1;grid-row:1;text-align:center;color:var(--text-muted);font-size:13px;padding:40px 10px}
-.sn-note{border-radius:4px;box-shadow:0 4px 10px rgba(0,0,0,0.3);display:flex;flex-direction:column;color:#2b2b2b;overflow:hidden;min-height:0}
+.sn-note{border-radius:4px;box-shadow:0 4px 10px rgba(0,0,0,0.3);display:flex;flex-direction:column;color:#2b2b2b;overflow:hidden;min-height:0;resize:both}
 .sn-head{display:flex;align-items:center;justify-content:space-between;padding:4px 6px;background:rgba(0,0,0,0.08)}
 .sn-dots{display:flex;gap:5px}
 .sn-dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,0.35);cursor:pointer;padding:0}
@@ -1272,9 +1272,9 @@ border-right:1px solid var(--line);color:var(--te-gutter-fg);user-select:none;-w
 .chat-online{font-size:11px;color:var(--text-soft);display:flex;align-items:center;gap:4px;white-space:nowrap;padding:2px 8px;border-radius:10px;background:var(--card-bg-2);border:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){.toast,.toast.out{animation:none}#thumbCard{transition:none}}
 i[class^=i-]{font-style:normal}
-:root[data-ic=new] i[class^=i-]{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;overflow:hidden;white-space:nowrap;text-indent:-9em;background:var(--c,currentColor);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+:root[data-ic=new] i[class^=i-]{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;overflow:hidden;white-space:nowrap;text-indent:-9em}
 :root[data-ic=new] i[class^=i-]:not(:only-child){margin-right:.3em}
-:root[data-ic=new] :is(.win-btn,.toast-x,.nc-x,.thumb-x) i[class^=i-]{background:currentColor}
+:root[data-ic=new] :is(.win-btn,.toast-x,.nc-x,.thumb-x,.settings-btn:not(.settings-btn-secondary)) i[class^=i-]{background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 </style></head><body>
 <div id="desktop" aria-label="Nexus Desktop"></div>
 <div id="settingsWindow" class="win11-window minimized" aria-label="Settings Window">
@@ -2132,6 +2132,7 @@ return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'
 }
 const IconTheme=(function(){
 const T={zombie:'🧟|#84cc16|M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0;M14.5 16.05a3.5 3.5 0 0 0-5 0M8 9l2 2m0-2l-2 2m6-2l2 2m0-2l-2 2',
+skull:'💀|#e2e8f0|M12 3c-5 0-8 3.4-8 7.8c0 2.5 1.1 4.3 3 5.4V19a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-2.8c1.9-1.1 3-2.9 3-5.4C20 6.4 17 3 12 3z;M7.5 11.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 0 0-3 0M13.5 11.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 0 0-3 0M11 16l1-2l1 2zM10 21v-2.5M14 21v-2.5',
 gear:'⚙|#94a3b8|M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065;M9 12a3 3 0 1 0 6 0a3 3 0 0 0-6 0',
 store:'🛍|#38bdf8|M6.331 8H17.67a2 2 0 0 1 1.977 2.304l-1.255 8.152A3 3 0 0 1 15.426 21H8.574a3 3 0 0 1-2.965-2.544l-1.255-8.152A2 2 0 0 1 6.331 8;M9 11V6a3 3 0 0 1 6 0v5',
 files:'🗂|#fbbf24|M9 3h3l2 2h5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2;M17 16v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2',
@@ -2183,7 +2184,7 @@ palette:'🎨|#f472b6|M12 21a9 9 0 0 1 0-18c4.97 0 9 3.582 9 8c0 1.06-.474 2.078
 coffee:'☕|#fb923c|M3 14c.83.642 2.077 1.017 3.5 1c1.423.017 2.67-.358 3.5-1s2.077-1.017 3.5-1c1.423-.017 2.67.358 3.5 1M8 3a2.4 2.4 0 0 0-1 2a2.4 2.4 0 0 0 1 2m4-4a2.4 2.4 0 0 0-1 2a2.4 2.4 0 0 0 1 2;M3 10h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6z;M16.746 16.726a3 3 0 1 0 .252-5.555',
 surf:'🏄|#38bdf8|M3 7q4.5-3 9 0c4.5 3 6 2 9 0M3 17q4.5-3 9 0c4.5 3 6 2 9 0M3 12q4.5-3 9 0c4.5 3 6 2 9 0',
 crosshair:'🔫|#f87171|M4 8V6a2 2 0 0 1 2-2h2M4 16v2a2 2 0 0 0 2 2h2m8-16h2a2 2 0 0 1 2 2v2m-4 12h2a2 2 0 0 0 2-2v-2M9 12h6m-3-3v6',
-skull:'😈|#f87171|M12 4c4.418 0 8 3.358 8 7.5c0 1.901-.755 3.637-2 4.96V19a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-2.54c-1.245-1.322-2-3.058-2-4.96C4 7.358 7.582 4 12 4m-2 13v3m4-3v3;M8 11a1 1 0 1 0 2 0a1 1 0 1 0-2 0m6 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
+devil:'😈|#f87171|M12 4c4.418 0 8 3.358 8 7.5c0 1.901-.755 3.637-2 4.96V19a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-2.54c-1.245-1.322-2-3.058-2-4.96C4 7.358 7.582 4 12 4m-2 13v3m4-3v3;M8 11a1 1 0 1 0 2 0a1 1 0 1 0-2 0m6 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
 sparkles:'💫|#fbbf24|M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2-2a2 2 0 0 1-2-2a2 2 0 0 1-2 2m0-12a2 2 0 0 1 2 2a2 2 0 0 1 2-2a2 2 0 0 1-2-2a2 2 0 0 1-2 2M9 18a6 6 0 0 1 6-6a6 6 0 0 1-6-6a6 6 0 0 1-6 6a6 6 0 0 1 6 6',
 bird:'🐦|#38bdf8|M16 7h.01M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20;m20 7l2 .5l-2 .5M10 18v3m4-3.25V21m-7-3a6 6 0 0 0 3.84-10.61',
 hook:'🪝|#94a3b8|M16 9v6a5 5 0 0 1-10 0v-4l3 3;M14 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0m2-2V3',
@@ -2283,13 +2284,20 @@ sort:'🔤↕|#94a3b8|M15 10V5c0-1.38.62-2 2-2s2 .62 2 2v5m0-3h-4m4 14h-4l4-7h-4
 desktop:'🖥|#38bdf8|M3 5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zm4 15h10m-8-4v4m6-4v4',
 play:'▶|#34d399|M6 4v16a1 1 0 0 0 1.524.852l13-8a1 1 0 0 0 0-1.704l-13-8A1 1 0 0 0 6 4|1'},M={};
 let built=false;
+const kept=[];
 for(const k in T)for(const c of T[k].split('|')[0])M[c]=k;
 function build(){
 if(built)return;
 built=true;
+const U=[],D=(d,f,c)=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"'+(f?' fill="'+c+'"':' fill="none" stroke="'+c+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')+'>'+d.split(';').map(p=>'<path d="'+p+'"/>').join('')+'</svg>');
 const s=document.createElement('style');
-s.textContent=Object.keys(T).map(k=>{const[,c,d,f]=T[k].split('|');return'.i-'+k+'{--m:url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"'+(f?' fill="#000"':' fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')+'>'+d.split(';').map(p=>'<path d="'+p+'"/>').join('')+'</svg>')+'")'+(c?';--c:'+c:'')+'}';}).join('');
+s.textContent=Object.keys(T).map(k=>{
+const[,c,d,f]=T[k].split('|'),m=D(d,f,'#000'),b=c&&D(d,f,c);
+U.push(b||m);
+return':root[data-ic=new] .i-'+k+'{--m:url("'+m+'");'+(b?'background:url("'+b+'") center/contain no-repeat':'background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat')+'}';
+}).join('\n');
 document.head.appendChild(s);
+(window.requestIdleCallback||setTimeout)(()=>U.forEach(u=>{const i=new Image();i.src=u;kept.push(i);}));
 }
 return{name:v=>M[String(v).replace(/\ufe0f/g,'')],build};
 })();
@@ -4530,14 +4538,17 @@ const W=w.el.offsetWidth;
 drag.dx=Math.min(Math.max(drag.fx*W,24),W-24);
 }
 drag.start=readGeom(w.el);
+drag.l=w.el.offsetLeft;drag.t=w.el.offsetTop;
+w.el.style.willChange='transform';w.el.style.transition='none';
 }
 let x=e.clientX-drag.dx,y=e.clientY-drag.dy;
 x=Math.min(Math.max(x,-w.el.offsetWidth+120),window.innerWidth-80);
 y=Math.min(Math.max(y,0),window.innerHeight-TASKBAR_H-38);
-w.el.style.left=x+'px';
-w.el.style.top=y+'px';
-drag.zone=zoneAt(e.clientX,e.clientY);
-showPreview(drag.zone);
+const d=drag;
+d.x=x;d.y=y;
+if(!d.raf)d.raf=requestAnimationFrame(()=>{d.raf=0;w.el.style.transform='translate('+(d.x-d.l)+'px,'+(d.y-d.t)+'px)';});
+const z=zoneAt(e.clientX,e.clientY);
+if(z!==d.zone){d.zone=z;showPreview(z);}
 });
 const up=e=>{
 if(!drag||e.pointerId!==drag.pid)return;
@@ -4545,6 +4556,13 @@ try{bar.releasePointerCapture(e.pointerId);}catch(_){}
 const d=drag;
 drag=null;
 hidePreview();
+if(d.active){
+cancelAnimationFrame(d.raf);
+const s=w.el.style;
+s.transform=s.willChange=s.transition='';
+s.left=d.x+'px';
+s.top=d.y+'px';
+}
 if(!d.active||!d.zone||e.type==='pointercancel')return;
 applyGeom(w.el,d.start);
 if(d.zone==='max'){
@@ -4764,7 +4782,7 @@ items:[
 {name:"Modded Minecraft Launcher",url:"https://peekaboom-proxy.github.io/__px/https://chromiumclient.com",icon:"🧊"},
 {name:"Modern Minecraft Launcher",url:"https://peekaboom-proxy.github.io/__px/https://wasm.modernclient.online",icon:"🧊"},
 {name:"Classic 1.8.8 Minecraft",url:"https://peekaboom-proxy.github.io/__px/https://solsticehz.github.io/Minecraft-Web-1.8.8/",icon:"🧊"},
-{name:"Escape Road",url:"https://peekaboom-proxy.github.io/__px/https://escaperoad2online.github.io",icon:"🏃"},
+{name:"Escape Road",url:"https://peekaboom-proxy.github.io/__px/https://h5.ant.games/game-assets/17587085773314/index.html",icon:"🏃"},
 {name:"Eggy Car",url:"https://eggy-car.bitbucket.io/",icon:"🥚"},
 {name:"Bloxd.io",url:"https://peekaboom-proxy.github.io/__px/https://bloxd-io.bitbucket.io/",icon:"🧊"},
 {name:"Hole.io",url:"https://peekaboom-proxy.github.io/__px/https://holeio.bitbucket.io/",icon:"🕳️"},
@@ -4812,9 +4830,8 @@ items:[
 {name:"Depths of Ember (2.5D RPG)",url:"https://peekaboom-proxy.github.io/__px/https://solsticehz.github.io/Depths-of-Ember/",icon:"🔥"},
 {name:"Forest Hunt",url:"https://peekaboom-proxy.github.io/__px/https://solsticehz.github.io/ForestHunt/",icon:"🌳"},
 {name:"Among Us: Online",url:"https://peekaboom-proxy.github.io/__px/https://stgames.top/unity/amongus/",icon:"🚨"},
-{name:"COD: Zombies (Simple)",url:"https://peekaboom-proxy.github.io/__px/https://vel.gg/bsz",icon:"🧟"},
-{name:"COD: Zombies (Advanced)",url:"https://peekaboom-proxy.github.io/__px/https://zombies.concentric.live",icon:"🧟"}
-]
+{name:"COD: Zombies (Advanced)",url:"https://peekaboom-proxy.github.io/__px/https://zombies.concentric.live",icon:"🧟"},
+{name:"Skull Hotel",url:"https://peekaboom-proxy.github.io/__px/https://skullhotel.io",icon:"💀"}]
 },
 {
 title:"Multiplayer Games",
@@ -4949,7 +4966,7 @@ body.innerHTML=`
 const frame=body.querySelector('.rn-frame');
 frame.title=item.name;
 frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-top-navigation-by-user-activation allow-pointer-lock allow-modals allow-downloads');
-frame.setAttribute('allow','autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write; gamepad; accelerometer; gyroscope');
+frame.setAttribute('allow','autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write; gamepad; accelerometer; gyroscope; cross-origin-isolated');
 frame.src=item.url;
 const ctl=body.closest('.win11-window').querySelector('.win-controls');
 [['⛶','Full screen',()=>{try{frame.requestFullscreen();}catch(e){}}],['↻','Reload',()=>{frame.src=item.url;}]].forEach(([s,n,f])=>{
@@ -6093,7 +6110,7 @@ iframe.className=this._randomAttr(16);
 iframe.style.cssText=this._frameCss(iframe._z);
 iframe.setAttribute(this._randomAttr(10),"true");
 iframe.setAttribute("sandbox","allow-scripts allow-same-origin allow-forms allow-top-navigation-by-user-activation allow-pointer-lock allow-modals allow-downloads");
-iframe.setAttribute("allow","autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write; gamepad; accelerometer; gyroscope");
+iframe.setAttribute("allow","autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write; gamepad; accelerometer; gyroscope; cross-origin-isolated");
 iframe.setAttribute("allowfullscreen","");
 iframe.src=url;
 return iframe;
@@ -6529,9 +6546,9 @@ name=String(name||'').trim().slice(0,30);
 const clean=safeUrl(String(url||'').trim());
 if(!name)return{ok:false,error:'Please enter a name.'};
 if(!clean)return{ok:false,error:'Enter a full web address starting with https:// or http://'};
-const id='custom-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const px='https://peekaboom-proxy.github.io/__px/',id='custom-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 custom.push({id,type:'link',name,icon:(String(icon||'').trim()||'🔗').slice(0,4),
-category:cfg.customCategory,description:clean,url:clean,custom:true});
+category:cfg.customCategory,description:clean,url:clean.startsWith(px)?clean:px+clean,custom:true});
 installed.push(id);
 changed();
 return{ok:true};
@@ -6693,7 +6710,7 @@ const COLOR_NAMES=Object.keys(COLORS);
 let notes=ctx.storage.get('notes',[]);
 if(!Array.isArray(notes))notes=[];
 notes=notes.filter(n=>n&&typeof n.id==='string').map(n=>({
-id:n.id,text:String(n.text||''),color:COLORS[n.color]?n.color:'yellow',updated:n.updated||Date.now()
+id:n.id,text:String(n.text||''),color:COLORS[n.color]?n.color:'yellow',updated:n.updated||Date.now(),cw:(n.cw|0)||1,ch:(n.ch|0)||1
 }));
 body.innerHTML=`
     <div class="sn-root">
@@ -6718,6 +6735,27 @@ saveTimer=setTimeout(saveNow,250);
 }
 window.addEventListener('pagehide',saveNow);
 ctx.onClose(()=>{saveNow();window.removeEventListener('pagehide',saveNow);});
+function grid(){
+const c=getComputedStyle(board).gridTemplateColumns.split(' ');
+return{n:parseFloat(c[0])?c.length:99,w:parseFloat(c[0])||170};
+}
+function place(el,n){
+el.style.gridColumn=n.cw>1?'span '+Math.min(n.cw,grid().n):'';
+el.style.gridRow=n.ch>1?'span '+n.ch:'';
+el.style.width=el.style.height='';
+}
+function fitAll(){
+board.querySelectorAll('.sn-note').forEach((el,i)=>{
+if(!el.style.width&&!el.style.height)return;
+const g=grid();
+notes[i].cw=Math.min(g.n,Math.max(1,Math.round((el.offsetWidth+12)/(g.w+12))));
+notes[i].ch=Math.min(6,Math.max(1,Math.round((el.offsetHeight+12)/202)));
+place(el,notes[i]);
+saveNow();
+});
+}
+window.addEventListener('pointerup',fitAll);
+ctx.onClose(()=>window.removeEventListener('pointerup',fitAll));
 function render(){
 board.innerHTML='';
 meta.textContent=`${notes.length} note${notes.length===1?'':'s'} · saved`;
@@ -6749,6 +6787,7 @@ const doDelete=()=>{notes=notes.filter(x=>x.id!==n.id);saveNow();render();};
 if(n.text.trim())armConfirm(del,doDelete,'Delete?');
 else del.addEventListener('click',doDelete);
 board.appendChild(el);
+place(el,n);
 });
 }
 body.querySelector('.sn-add').addEventListener('click',()=>{
