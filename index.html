@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>New Tab</title>
 <script>
-var CONSOLE_OS_VERSION="2026.12.3";
-var CONSOLE_OS_UPDATE_NOTES="Fixed window drag lag, fixed Start Menu lag, fixed badly colored icons, added Skull hotel, added sticky note resizing, made it so the add your own link in appstore ads proxy url and works, and added cross origin isolation.";
+var CONSOLE_OS_VERSION="2026.12.4";
+var CONSOLE_OS_UPDATE_NOTES="Decreased startup time, fixed Escape Road, fixed Subway Surfers, added anime/tv providers.";
 var CONSOLE_OS_SUGGESTIONS={googleFormUrl:"",googleEntryMessage:"",formspreeUrl:"https://formspree.io/f/mdeepvqv"};
 var CONSOLE_OS_UPDATE_URL="https://raw.githubusercontent.com/SolsticeHz/HTML-Console-OS/refs/heads/main/Console_OS.html";
 (function(){
@@ -42,6 +42,14 @@ f.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;border:0;mar
 f.srcdoc=pl.html;
 document.documentElement.appendChild(f);
 }catch(e){}
+})();
+</script>
+<script>
+const KV=(function(){
+let db;
+const open=()=>db||(db=new Promise(r=>{try{const q=indexedDB.open('nex_store',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=q.onblocked=()=>r(null);}catch(e){r(null);}}));
+const run=(m,f)=>open().then(d=>d?new Promise((res,rej)=>{const t=d.transaction('kv',m),r=f(t.objectStore('kv'));t.oncomplete=()=>res(r.result);t.onerror=t.onabort=()=>rej(t.error);}):Promise.reject(new Error('no idb')));
+return{get:k=>run('readonly',s=>s.get(k)),set:(k,v)=>run('readwrite',s=>s.put(v,k)),del:k=>run('readwrite',s=>s.delete(k))};
 })();
 </script>
 <script>
@@ -2589,16 +2597,15 @@ return t&&typeof t.id==="string"&&typeof t.name==="string"&&typeof t.background=
 t.background.length<=MAX_BG_CHARS&&validHex(t.accentColor);
 }
 function load(){
-try{
-const a=JSON.parse(localStorage.getItem(KEY)||"[]");
+KV.get(KEY).then(a=>{
 custom=Array.isArray(a)?a.filter(valid).slice(0,MAX_THEMES).map(t=>({
 id:t.id,name:t.name.slice(0,30),background:t.background,
 bgType:["preset","url","custom"].includes(t.bgType)?t.bgType:"preset",accentColor:t.accentColor,created:t.created||0
 })):[];
-}catch(e){custom=[];}
+}).catch(()=>{custom=[];});
 }
 function persist(){
-try{localStorage.setItem(KEY,JSON.stringify(custom));return true;}catch(e){return false;}
+KV.set(KEY,custom).catch(()=>{if(typeof Notify!=="undefined")Notify.push({title:"Couldn't save your themes",body:"Browser storage is unavailable.",icon:"⚠️"});});
 }
 function add(name,look){
 name=String(name||"").trim().slice(0,30);
@@ -2609,9 +2616,8 @@ if(String(look.background).length>MAX_BG_CHARS)return{ok:false,error:"That wallp
 const existing=custom.find(t=>t.name.toLowerCase()===name.toLowerCase());
 const theme={id:existing?existing.id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
 name,background:look.background,bgType:look.bgType||"preset",accentColor:look.accentColor,created:Date.now()};
-const before=custom.slice();
 if(existing)custom[custom.indexOf(existing)]=theme;else custom.push(theme);
-if(!persist()){custom=before;return{ok:false,full:true,error:"Browser storage is full, so the theme couldn't be saved."};}
+persist();
 return{ok:true,replaced:!!existing,theme};
 }
 function remove(id){custom=custom.filter(t=>t.id!==id);persist();}
@@ -2701,16 +2707,17 @@ if(updateFn({background:r.dataUrl,bgType:"custom"},{silent:true}))return{ok:true
 }
 return{ok:false,info:r};
 }
-return{prepare,applyFile,mb,TARGET,FALLBACKS,shrinkDataUrl:squeeze};
+return{prepare,applyFile,mb,TARGET};
 })();
 const DataBackup=(function(){
 const APP_NAME="Nexus OS";
 const FORMAT=1;
 const PREFIX="win11_";
 const EXCLUDE=[LS_KEYS.chat,"win11_chat_cleared_at_v1","win11_chat_user_id_v1"];
+const IDBK="win11_themes_v1";
 const MAX_BYTES=25*1024*1024;
 const inScope=k=>typeof k==="string"&&k.indexOf(PREFIX)===0&&EXCLUDE.indexOf(k)===-1;
-function collect(){
+async function collect(){
 const data={};
 try{
 for(let i=0;i<localStorage.length;i++){
@@ -2718,13 +2725,14 @@ const k=localStorage.key(i);
 if(inScope(k))data[k]=localStorage.getItem(k);
 }
 }catch(e){}
+try{const v=await KV.get(IDBK);if(v!=null)data[IDBK]=JSON.stringify(v);}catch(e){}
 return data;
 }
-function exportJson(){
-return JSON.stringify({app:APP_NAME,format:FORMAT,exportedAt:new Date().toISOString(),data:collect()},null,1);
+async function exportJson(){
+return JSON.stringify({app:APP_NAME,format:FORMAT,exportedAt:new Date().toISOString(),data:await collect()},null,1);
 }
-function download(){
-const blob=new Blob([exportJson()],{type:"application/json"});
+async function download(){
+const blob=new Blob([await exportJson()],{type:"application/json"});
 const url=URL.createObjectURL(blob);
 const a=document.createElement("a");
 a.href=url;
@@ -2748,16 +2756,20 @@ if(inScope(k)&&typeof obj.data[k]==="string"){data[k]=obj.data[k];count++;}
 if(!count)return{error:"That backup doesn't contain any data that can be restored."};
 return{data:data,count:count,exportedAt:obj.exportedAt||null};
 }
-function apply(data){
-const snapshot=collect();
-const wipe=()=>Object.keys(collect()).forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
+const put=(k,v)=>k===IDBK?KV.set(k,JSON.parse(v)):localStorage.setItem(k,v);
+async function wipe(){
+for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(inScope(k))localStorage.removeItem(k);}
+await KV.del(IDBK).catch(()=>{});
+}
+async function apply(data){
+const snapshot=await collect();
 try{
-wipe();
-Object.keys(data).forEach(k=>localStorage.setItem(k,data[k]));
+await wipe();
+for(const k in data)await put(k,data[k]);
 return{ok:true};
 }catch(e){
-wipe();
-Object.keys(snapshot).forEach(k=>{try{localStorage.setItem(k,snapshot[k]);}catch(_){}});
+await wipe();
+for(const k in snapshot)try{await put(k,snapshot[k]);}catch(_){}
 return{ok:false};
 }
 }
@@ -2773,7 +2785,6 @@ const KEY_INFO={
 "win11_appstore_custom_v1":"Appstore: links you added yourself",
 "win11_chat_cleared_at_v1":"Time the chat was last cleared (stops cleared messages returning from relay history)",
 "win11_chat_user_id_v1":"Anonymous ID for this device, so your own past chat messages are recognised",
-"win11_themes_v1":"Themes you saved (wallpaper + accent colour)",
 "win11_notifications_v1":"Notification centre history and the Do Not Disturb setting",
 "win11_favorites_v1":"Start Menu favorites: the apps and games you starred",
 "win11_suggestions_sent_v1":"Record of suggestions you sent from the Suggestion Box (kept on this device only)"
@@ -2961,9 +2972,9 @@ say('');
 reader.onerror=()=>say('Could not read that file.',true);
 reader.readAsText(f);
 });
-armConfirm(q('#psRestoreGo'),()=>{
+armConfirm(q('#psRestoreGo'),async()=>{
 if(!pendingBackup)return;
-const r=DataBackup.apply(pendingBackup);
+const r=await DataBackup.apply(pendingBackup);
 if(r.ok){say('Restored! Reloading...');setTimeout(()=>location.reload(),700);}
 else say('Restore failed (browser storage may be full). Your previous data was kept.',true);
 },'Click again to replace my data');
@@ -3361,21 +3372,10 @@ const btn=q("#thSave");
 btn.disabled=true;
 let bg=settings.background,bgType=settings.bgType||"preset";
 const look=b=>({background:b,bgType,accentColor:settings.accentColor});
-let res=ThemeStore.add(q("#thName").value,look(bg));
-let shrunk=false;
-if(!res.ok&&res.full&&typeof bg==="string"&&bg.startsWith("data:")){
-for(const target of WallpaperTools.FALLBACKS){
-if(bg.length<=target)continue;
-say("Storage is nearly full, fitting the wallpaper a little smaller…");
-const smaller=await WallpaperTools.shrinkDataUrl(bg,target);
-res=ThemeStore.add(q("#thName").value,look(smaller));
-if(res.ok){shrunk=true;break;}
-if(!res.full)break;
-}
-}
+const res=ThemeStore.add(q("#thName").value,look(bg));
 btn.disabled=false;
 if(!res.ok){say(res.error,true);return;}
-if(typeof Notify!=="undefined")Notify.push({title:res.replaced?"Theme updated":"Theme saved",body:"“"+res.theme.name+"” is in Settings → Themes."+(shrunk?" The wallpaper was reduced a little because browser storage was nearly full.":""),icon:"🎭"});
+if(typeof Notify!=="undefined")Notify.push({title:res.replaced?"Theme updated":"Theme saved",body:"“"+res.theme.name+"” is in Settings → Themes.",icon:"🎭"});
 SettingsManager.open("themes");
 }
 q("#thSave").addEventListener("click",saveTheme);
@@ -4781,7 +4781,7 @@ items:[
 {name:"Modded Minecraft Launcher",url:"https://peekaboom-proxy.github.io/__px/https://chromiumclient.com",icon:"🧊"},
 {name:"Modern Minecraft Launcher",url:"https://peekaboom-proxy.github.io/__px/https://wasm.modernclient.online",icon:"🧊"},
 {name:"Classic 1.8.8 Minecraft",url:"https://peekaboom-proxy.github.io/__px/https://solsticehz.github.io/Minecraft-Web-1.8.8/",icon:"🧊"},
-{name:"Escape Road",url:"https://peekaboom-proxy.github.io/__px/https://h5.ant.games/game-assets/17587085773314/index.html",icon:"🏃"},
+{name:"Escape Road",url:"https://peekaboom-proxy.github.io/__px/https://freeonlinewebtools.github.io/gamelist7.github.io/Escape-Road-2/",icon:"🏃"},
 {name:"Eggy Car",url:"https://eggy-car.bitbucket.io/",icon:"🥚"},
 {name:"Bloxd.io",url:"https://peekaboom-proxy.github.io/__px/https://bloxd-io.bitbucket.io/",icon:"🧊"},
 {name:"Hole.io",url:"https://peekaboom-proxy.github.io/__px/https://holeio.bitbucket.io/",icon:"🕳️"},
@@ -4810,7 +4810,7 @@ items:[
 {name:"Hextris",url:"https://test-76894.wasmer.app/",icon:"⬡"},
 {name:"Painter App",url:"https://robertlib.github.io/paint/",icon:"🎨"},
 {name:"PokeChill",url:"https://play-pokechill.github.io/",icon:"☕"},
-{name:"Subway Surfers",url:"https://peekaboom-proxy.github.io/__px/https://yell0wsuit.page/assets/games/subway-surfers-unity/index.html",icon:"🏄"},
+{name:"Subway Surfers",url:"https://peekaboom-proxy.github.io/__px/https://g2.igroutka.ru/games/164/ZXLa594fek6p7nVR/10/subway_surfers_classic/",icon:"🏄"},
 {name:"GTA: Vice City",url:"https://peekaboom-proxy.github.io/__px/https://vc.quenqsvicecity.com",icon:"🔫"},
 {name:"GTA: Vice City: Backup",url:"https://peekaboom-proxy.github.io/__px/https://quenqq.com/games/quenq-gta-vice-city/",icon:"🔫"},
 {name:"Diablo 1",url:"https://peekaboom-proxy.github.io/__px/https://d07riv.github.io/diabloweb/",icon:"😈"},
@@ -4855,8 +4855,8 @@ title:"Music & Television",
 items:[
 {name:"Waveform Music",url:"https://waveform2.netlify.app",icon:"🎵"},
 {name:"Waveform Music (Backup)",url:"https://peekaboom-proxy.github.io/__px/https://waveform2.netlify.app",icon:"🎶"},
-{name:"Cinejoy: Anime, TV",url:"https://invisiproxy.com/s?cache=1552178674",icon:"🎥"},
-{name:"Flystream: Anime, TV",url:"https://peekaboom-proxy.github.io/__px/https://flystream.net/",icon:"📺"},
+{name:"Re:Anime",url:"https://peekaboom-proxy.github.io/__px/https://reanime.cz/home",icon:"🎥"},
+{name:"Vumeto: Anime, TV",url:"https://peekaboom-proxy.github.io/__px/https://vumeto.live",icon:"📺"},
 {name:"AZMovies",url:"https://peekaboom-proxy.github.io/__px/https://www.azmovies.net/",icon:"🎬"}
 ]
 },
