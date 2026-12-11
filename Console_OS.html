@@ -1,8 +1,8 @@
 <!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>New Tab</title>
 <script>
-var CONSOLE_OS_VERSION="2026.12.4";
-var CONSOLE_OS_UPDATE_NOTES="Decreased startup time, fixed Escape Road, fixed Subway Surfers, added anime/tv providers.";
-var CONSOLE_OS_SUGGESTIONS={googleFormUrl:"",googleEntryMessage:"",formspreeUrl:"https://formspree.io/f/mdeepvqv"};
+var CONSOLE_OS_VERSION="2026.12.6";
+var CONSOLE_OS_UPDATE_NOTES="Revamped Chat Filter, added a reply feature, revamped info app into a restore app, fixed various bugs and visual glitches, optimized some.";
+var CONSOLE_OS_SUGGESTIONS={formspreeUrl:"https://formspree.io/f/mdeepvqv"};
 var CONSOLE_OS_UPDATE_URL="https://raw.githubusercontent.com/SolsticeHz/HTML-Console-OS/refs/heads/main/Console_OS.html";
 (function(){
 try{
@@ -486,6 +486,16 @@ word-break:break-word;
 .chat-msg-author{font-weight:600;color:var(--chat-author)}
 .chat-msg.self .chat-msg-author{color:var(--accent-text)}
 .chat-msg-time{font-size:10px;color:var(--text-muted)}
+.chat-msg-reply{background:none;border:0;color:var(--text-muted);cursor:pointer;font-size:11px;padding:0 2px}
+.chat-msg-reply:hover{color:var(--accent-text)}
+.chat-msg-quote{font-size:11px;color:var(--text-muted);border-left:2px solid var(--accent-color);padding-left:6px;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-msg-hl{border-color:var(--accent-color);box-shadow:0 0 0 1px var(--accent-color)}
+.chat-reply-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 12px;font-size:11px;color:var(--text-soft);background:var(--surface-2);border-top:1px solid var(--line)}
+.chat-reply-bar[hidden]{display:none}
+.theme-switch.sm{width:30px;height:16px;border-radius:8px}
+.theme-switch.sm .knob{top:2px;left:2px;width:10px;height:10px}
+.theme-switch.sm.on .knob{transform:translateX(14px)}
+.lm-dnd{display:flex;align-items:center;gap:6px;margin-right:auto;font-size:12px;color:var(--text-soft)}
 .chat-input-bar{display:flex;padding:12px;gap:8px;background:var(--surface-2);border-top:1px solid var(--line)}
 .chat-text-input{
 flex:1;
@@ -1316,6 +1326,7 @@ i[class^=i-]{font-style:normal}
 <div class="chat-user-settings">
 <label for="chatUsernameInput">Your Name:</label>
 <input type="text" id="chatUsernameInput" class="chat-username-input" maxlength="20" value="GuestUser" />
+<span title="Replies ignore Do Not Disturb"><i class=i-bell-off>🔕</i></span><button type="button" id="chatDndBtn" class="theme-switch sm" role="switch" aria-checked="false" aria-label="Replies ignore Do Not Disturb" title="Replies ignore Do Not Disturb"><span class="knob"></span></button>
 </div>
 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
 <div class="chat-online" id="chatOnlineBadge" title="People currently online in the chat"><i class=i-users>👥</i> <span id="chatOnlineCount">1</span> online</div>
@@ -1328,6 +1339,7 @@ i[class^=i-]{font-style:normal}
 </div>
 <div class="chat-messages-area" id="chatMessagesArea">
 </div>
+<div class="chat-reply-bar" id="chatReplyBar" hidden><span id="chatReplyTxt"></span><button type="button" id="chatReplyX" class="chat-msg-reply" title="Cancel reply"><i class=i-x>✕</i></button></div>
 <form class="chat-input-bar" id="chatForm">
 <input type="text" id="chatMsgInput" class="chat-text-input" placeholder="Type a message to everyone..." autocomplete="off" />
 <button type="submit" class="chat-send-btn">Send</button>
@@ -1434,8 +1446,7 @@ if(window.__cosSwapping)throw new Error("Nexus OS: running an installed update i
 const ProfanityFilter=(function(){
 const LEET={a:"[a@4]",b:"[b8]",e:"[e3]",g:"[g9]",i:"[i1!|]",l:"[l1|]",o:"[o0]",s:"[s$5]",t:"[t7+]"};
 const ENDING="(?:s|es|ed|er|ers|ing|in|y|ty|ie|ies|head|face)?";
-const BASIC=["fuck","motherfucker","shit","bullshit","bitch","asshole","ass","bastard","dick",
-"pussy","cunt","piss","slut","whore","douche","douchebag","wanker","twat","nigga","nigger","nigg"];
+const BASIC=["fuck","motherfucker","shit","bullshit","bitch","asshole","ass","bastard","dick","pussy","cunt","piss","slut","whore","douche","douchebag","wanker","twat","nigga","nigger","nigg","diddy","cock","prick","anus","tit","clit","cumslut","cum","cumdumpster","fag","faggot","negro","nazi","masturbate","nutsack","porn","penis","bbc"];
 const lists=new Map();
 let re=null;
 const esc=c=>c.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
@@ -1667,7 +1678,7 @@ const eph=await sc.generateKey(DH,false,["deriveKey"]);
 const pub=await sc.importKey("raw",bin(OWNER.box),DH,false,[]);
 const key=await sc.deriveKey({name:"ECDH",public:pub},eph.privateKey,AES,false,["encrypt"]);
 const iv=crypto.getRandomValues(new Uint8Array(12));
-const data=await sc.encrypt({name:"AES-GCM",iv},key,enc.encode(JSON.stringify({id,name,device:device(),version:CONSOLE_OS_VERSION,seen:Date.now(),cmd,locked:shown})));
+const data=await sc.encrypt({name:"AES-GCM",iv},key,enc.encode(JSON.stringify({id,name,device:device(),version:CONSOLE_OS_VERSION,seen:Date.now(),on:!document.hidden,cmd,locked:shown})));
 return{k:b64(await sc.exportKey("raw",eph.publicKey)),iv:b64(iv),d:b64(data)};
 }
 function receive(m){
@@ -1685,13 +1696,14 @@ if(cur.ts!==cmd){cmd=cur.ts;if(shown)showLock(cur.reason);checkIn();}
 function announce(m){
 queue=queue.then(async()=>{
 if(shown||!m||(m.to!=="all"&&m.to!==id)||typeof m.text!=="string"||!(Date.now()-m.ts<WEEK)||!await check(m.sig,["note",m.to,m.ts,m.text]))return;
+const force=m.u===1&&await check(m.usig,["note",m.to,m.ts,m.text,"u"]).catch(()=>false);
 await loaded;
 let seen=[];
 try{seen=JSON.parse(localStorage.getItem(NOTES_KEY)||"[]");}catch(e){}
 const key=m.to+":"+m.ts;
 if(!window.Notify||seen.includes(key))return;
 try{localStorage.setItem(NOTES_KEY,JSON.stringify([...seen,key].slice(-100)));}catch(e){}
-window.Notify.push({title:"Message from the owner",body:m.text,icon:"📢",tag:"owner-"+key,timeout:15000});
+window.Notify.push({title:"Message from the owner",body:m.text,icon:"📢",tag:"owner-"+key,timeout:15000,force});
 }).catch(()=>{});
 }
 async function unlock(password){
@@ -1716,9 +1728,10 @@ m.sig=await sign(parts);
 if(reason){m.reason=reason;m.rsig=await sign([...parts,reason]);}
 return m;
 },
-async announce(to,text){
+async announce(to,text,urgent){
 const m={to,text,ts:Date.now()};
 m.sig=await sign(["note",to,m.ts,text]);
+if(urgent){m.u=1;m.usig=await sign(["note",to,m.ts,text,"u"]);}
 return m;
 }
 };
@@ -1734,6 +1747,7 @@ let net=null,ping=0;
 checkIn=()=>record().then(r=>net.publish("/reg/"+id,r)).catch(()=>{});
 net=link(["/lock/"+id,"/note/all/+","/note/"+id+"/+","/ping"],(path,m)=>path==="/ping"?Date.now()-ping>5000&&(ping=Date.now(),checkIn()):path.startsWith("/note/")?announce(m):receive(m),()=>checkIn());
 setInterval(checkIn,EVERY);
+document.addEventListener("visibilitychange",()=>checkIn());
 }
 return{id,locked,link,verify,unlock};
 })();
@@ -1743,7 +1757,6 @@ throw new Error("Nexus OS: access locked by the owner");
 }
 (function(){
 "use strict";
-const CHANNEL_NAME="win11_global_community_chat_v2";
 const STORAGE_KEY="win11_chat_history_store_v2";
 const CLEAR_KEY="win11_chat_cleared_at_v1";
 const USER_KEY="win11_chat_user_id_v1";
@@ -1757,7 +1770,6 @@ const HISTORY_SECONDS=12*3600;
 const MAX_TEXT=500;
 const MAX_NAME=20;
 const MAX_MSGS=100;
-const SYNC_BROADCAST=new BroadcastChannel(CHANNEL_NAME);
 const PRESENCE_EVERY=25000;
 const PRESENCE_TTL=70000;
 const peers=new Map();
@@ -1801,14 +1813,15 @@ function sanitize(p){
 if(!p||typeof p!=="object")return null;
 if(typeof p.id!=="string"||!p.id||p.id.length>64)return null;
 if(typeof p.text!=="string"||!p.text.trim())return null;
-const ts=Number(p.timestamp);
+const ts=Number(p.timestamp),q=p.r,r=q&&typeof q.i==="string"&&typeof q.u==="string"&&{i:q.i.slice(0,64),u:q.u.slice(0,64),n:String(q.n||"Guest").slice(0,MAX_NAME),t:String(q.t||"").slice(0,60)};
 return{
 id:p.id,
 userId:typeof p.userId==="string"?p.userId.slice(0,64):"",
 username:(typeof p.username==="string"&&p.username.trim()?p.username:"Guest").slice(0,MAX_NAME),
 text:p.text.slice(0,MAX_TEXT),
 time:typeof p.time==="string"?p.time.slice(0,16):"",
-timestamp:isFinite(ts)&&ts>0?ts:Date.now()
+timestamp:isFinite(ts)&&ts>0?ts:Date.now(),
+...(r&&{r,f:p.f===true})
 };
 }
 function saveMessage(msgObj){
@@ -1834,10 +1847,11 @@ area.innerHTML='<div style="text-align: center; color: var(--text-muted); font-s
 return;
 }
 const frag=document.createDocumentFragment();
+const hl=new Set(msgs.filter(x=>x.r&&x.r.u===userId&&x.userId!==userId).map(x=>x.r.i));
 msgs.forEach(m=>{
 const isSelf=m.userId===userId;
 const msgEl=document.createElement('div');
-msgEl.className=`chat-msg ${isSelf?'self':''}`;
+msgEl.className=`chat-msg ${isSelf?'self':''}${hl.has(m.id)?' chat-msg-hl':''}`;
 const timeStr=m.time||new Date(m.timestamp||Date.now()).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const filterOn=ProfanityFilter.isOn();
 const shownName=filterOn?ProfanityFilter.clean(m.username||'Guest'):(m.username||'Guest');
@@ -1845,8 +1859,9 @@ const shownText=filterOn?ProfanityFilter.clean(m.text||''):(m.text||'');
 msgEl.innerHTML=`
         <div class="chat-msg-header">
           <span class="chat-msg-author">${escapeHtml(shownName)}</span>
-          <span class="chat-msg-time">${escapeHtml(timeStr)}</span>
+          <span class="chat-msg-time">${escapeHtml(timeStr)} <button type="button" class="chat-msg-reply" data-id="${escapeHtml(m.id)}" title="Reply">↩</button></span>
         </div>
+        ${m.r?`<div class="chat-msg-quote">↩ ${escapeHtml(filterOn?ProfanityFilter.clean(m.r.n+": "+m.r.t):m.r.n+": "+m.r.t)}</div>`:""}
         <div>${escapeHtml(shownText)}</div>
       `;
 frag.appendChild(msgEl);
@@ -1898,10 +1913,11 @@ if(!m||m.userId===userId||!window.Notify)return;
 if(Date.now()-(m.timestamp||0)>15000)return;
 if(typeof WindowManager!=="undefined"&&!WindowManager.isClosed("chatWindow")&&WindowManager.isFocused("chatWindow"))return;
 const filterOn=ProfanityFilter.isOn();
+const re=m.r&&m.r.u===userId,name=filterOn?ProfanityFilter.clean(m.username):m.username;
 window.Notify.push({
-title:filterOn?ProfanityFilter.clean(m.username):m.username,
+title:re?name+" replied to you":name,
 body:filterOn?ProfanityFilter.clean(m.text):m.text,
-icon:"💬",appId:"app:chat",tag:"chat"
+icon:re?"↩️":"💬",appId:"app:chat",tag:"chat",force:re&&m.f
 });
 }
 function topicFor(p){
@@ -1966,11 +1982,11 @@ function refreshLinkStatus(){
 const up=links.filter(l=>l.client&&l.client.isReady()).map(l=>l.name);
 isConnected=up.length>0;
 if(isConnected){
-transport="Public MQTT relay ("+up.join(" + ")+") + local tabs";
-updateStatus("Connected (Global Live)");
+transport="Public MQTT relay ("+up.join(" + ")+")";
+updateStatus("Connected");
 }else if(links.some(l=>l.tries>0)){
-transport="Local tabs only (relay unreachable)";
-updateStatus("Reconnecting... (Local Tabs Only)",false);
+transport="Relay unreachable";
+updateStatus("Reconnecting...",false);
 }else{
 updateStatus("Connecting...",false);
 }
@@ -2008,21 +2024,17 @@ if(!links.length)RELAY_BROKERS.forEach(b=>links.push({name:b.name,url:b.url,clie
 links.forEach(l=>{if(l.timer){clearTimeout(l.timer);l.timer=null;}startLink(l);});
 refreshLinkStatus();
 }
-SYNC_BROADCAST.onmessage=(event)=>{
-const d=event.data;
-if(!d)return;
-if(d.type==="chat_msg"){
-const bm=sanitize(d.payload);
-if(bm){const r=Number(d.payload&&d.payload.rx);bm.rx=isFinite(r)&&r>0?r:Date.now();}
-if(saveMessage(bm))renderMessages();
-}else if(d.type==="chat_clear"){
-applyClear(Number(d.ts)||Date.now());
-}
-};
 window.addEventListener("storage",(e)=>{
 if(e.key===STORAGE_KEY||e.key===CLEAR_KEY)renderMessages();
 });
 window.addEventListener("online",()=>connectRelay());
+let replyTo=null;
+function setReply(id){
+const m=id&&getStoredMessages().find(x=>x.id===id);
+replyTo=m?{i:m.id,u:m.userId,n:m.username,t:m.text.slice(0,60)}:null;
+document.getElementById("chatReplyBar").hidden=!replyTo;
+if(replyTo){document.getElementById("chatReplyTxt").textContent="Replying to "+m.username;document.getElementById("chatMsgInput").focus();}
+}
 function sendMessage(text){
 const nameInput=document.getElementById("chatUsernameInput");
 const username=ProfanityFilter.clean((nameInput?(nameInput.value.trim()||"GuestUser"):"GuestUser").slice(0,MAX_NAME));
@@ -2034,11 +2046,11 @@ text:ProfanityFilter.clean(text.slice(0,MAX_TEXT)),
 time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),
 timestamp:Date.now()
 };
+if(replyTo){msgObj.r=replyTo;if(SettingsManager.getSettings().chatDnd)msgObj.f=true;setReply(null);}
 const wire=Object.assign({},msgObj);
 msgObj.rx=Date.now();
 saveMessage(msgObj);
 renderMessages();
-try{SYNC_BROADCAST.postMessage({type:"chat_msg",payload:msgObj});}catch(e){}
 publish({type:"win11_chat_msg",payload:wire});
 }
 function applyClear(ts){
@@ -2058,7 +2070,6 @@ const ts=Date.now();
 const wipeIds=getStoredMessages().map(m=>m.id);
 applyClear(ts);
 if(broadcast){
-try{SYNC_BROADCAST.postMessage({type:"chat_clear",ts:ts});}catch(e){}
 publish({type:"win11_chat_clear",origin:userId,ts:ts});
 wipeRelayHistory(wipeIds);
 }
@@ -2101,6 +2112,8 @@ nameInput.value="Guest_"+Math.floor(1000+Math.random()*9000);
 const form=document.getElementById("chatForm");
 const input=document.getElementById("chatMsgInput");
 if(input)input.maxLength=MAX_TEXT;
+document.getElementById("chatMessagesArea").addEventListener("click",e=>{const b=e.target.closest(".chat-msg-reply");if(b)setReply(b.dataset.id);});
+document.getElementById("chatReplyX").addEventListener("click",()=>setReply(null));
 if(form){
 form.addEventListener("submit",(e)=>{
 e.preventDefault();
@@ -2145,7 +2158,7 @@ gear:'⚙|#94a3b8|M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 
 store:'🛍|#38bdf8|M6.331 8H17.67a2 2 0 0 1 1.977 2.304l-1.255 8.152A3 3 0 0 1 15.426 21H8.574a3 3 0 0 1-2.965-2.544l-1.255-8.152A2 2 0 0 1 6.331 8;M9 11V6a3 3 0 0 1 6 0v5',
 files:'🗂|#fbbf24|M9 3h3l2 2h5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2;M17 16v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2',
 chat:'💬|#34d399|m3 20l1.3-3.9C1.976 12.663 2.874 8.228 6.4 5.726c3.526-2.501 8.59-2.296 11.845.48c3.255 2.777 3.695 7.266 1.029 10.501S11.659 20.922 7.7 19z',
-web:'🌐|#38bdf8|M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0m.6-3h16.8M3.6 15h16.8;M11.5 3a17 17 0 0 0 0 18m1-18a17 17 0 0 1 0 18',
+web:'🔃|#38bdf8|M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5;M12 7.5v8m-3.5-3.5 3.5 3.5 3.5-3.5',
 blender:'🟧|#fb923c|m6 17.6l-2-1.1V14m0-4V7.5l2-1.1m4-2.3L12 3l2 1.1m4 2.3l2 1.1V10m0 4v2.5l-2 1.12m-4 2.28L12 21l-2-1.1m2-7.9l2-1.1m4-2.3l2-1.1M12 12v2.5m0 4V21m0-9l-2-1.12M6 8.6L4 7.5',
 browser:'🌍|#60a5fa|M4 8h16M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm4-2v4',
 joystick:'🕹|#a78bfa|M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zm4 4h4m-2-2v4m7-3v.01M18 13v.01',
@@ -2211,6 +2224,7 @@ pong:'🏓|#fb923c|M12.718 20.713a7.64 7.64 0 0 1-7.48-12.755l.72-.72a7.64 7.64 
 'dot-red':'🔴|#f87171|M7 3.34a10 10 0 1 1-4.995 8.984L2 12l.005-.324A10 10 0 0 1 7 3.34|1',
 'dot-green':'🟢|#34d399|M7 3.34a10 10 0 1 1-4.995 8.984L2 12l.005-.324A10 10 0 0 1 7 3.34|1',
 'dot-gray':'⚪|#9ca3af|M7 3.34a10 10 0 1 1-4.995 8.984L2 12l.005-.324A10 10 0 0 1 7 3.34|1',
+'dot-blue':'🔵|#60a5fa|M7 3.34a10 10 0 1 1-4.995 8.984L2 12l.005-.324A10 10 0 0 1 7 3.34|1',
 ladder:'🪜|#fb923c|M8 3v18m8-18v18m-8-7h8m-8-4h8M8 6h8M8 18h8',
 music:'🎵|#f472b6|M3 17a3 3 0 1 0 6 0a3 3 0 0 0-6 0m10 0a3 3 0 1 0 6 0a3 3 0 0 0-6 0;M9 17V4h10v13M9 8h10',
 playlist:'🎶|#f472b6|M11 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0m6 0V4h4m-8 1H3m0 4h10m-4 4H3',
@@ -2308,18 +2322,18 @@ return{name:v=>M[String(v).replace(/\ufe0f/g,'')],build};
 })();
 function ico(v){const n=IconTheme.name(v);return n?'<i class=i-'+n+'>'+v+'</i>':escapeHtml(v||'');}
 function armConfirm(btn,onConfirm,confirmLabel){
-const original=btn.textContent;
+const original=btn.innerHTML;
 let armed=false,timer=null;
 btn.addEventListener('click',()=>{
 if(!armed){
 armed=true;
 btn.textContent=confirmLabel||"Click again to confirm";
 btn.classList.add('danger');
-timer=setTimeout(()=>{armed=false;btn.textContent=original;btn.classList.remove('danger');},3000);
+timer=setTimeout(()=>{armed=false;btn.innerHTML=original;btn.classList.remove('danger');},3000);
 }else{
 clearTimeout(timer);
 armed=false;
-btn.textContent=original;
+btn.innerHTML=original;
 btn.classList.remove('danger');
 onConfirm();
 }
@@ -2340,6 +2354,7 @@ masterVolume:80,
 soundEffects:true,
 iconSize:"medium",
 chatName:"",
+chatDnd:false,
 iconTheme:"new"
 };
 let currentSettings={...defaultSettings};
@@ -2392,6 +2407,8 @@ if(icNew)IconTheme.build();
 document.documentElement.dataset.nb=[['blurBar','t'],['blurMenu','m']].filter(([k])=>currentSettings[k]===false).map(([,c])=>c).join(' ');
 const nameBox=document.getElementById("chatUsernameInput");
 if(nameBox&&currentSettings.chatName&&nameBox!==document.activeElement)nameBox.value=String(currentSettings.chatName).slice(0,20);
+const cd=document.getElementById("chatDndBtn");
+if(cd){cd.classList.toggle("on",!!currentSettings.chatDnd);cd.setAttribute("aria-checked",String(!!currentSettings.chatDnd));}
 const sb=document.getElementById("tbSearchBox");
 if(sb){
 sb.style.display=currentSettings.showSearchBar?"flex":"none";
@@ -2473,6 +2490,8 @@ nameBox.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(flush
 nameBox.addEventListener("blur",()=>{flush();if(currentSettings.chatName)nameBox.value=currentSettings.chatName;});
 window.addEventListener("pagehide",flush);
 }
+const cd=document.getElementById("chatDndBtn");
+if(cd)cd.addEventListener("click",()=>updateAndSave({chatDnd:!currentSettings.chatDnd}));
 renderSidebar();
 renderContent();
 },
@@ -2781,6 +2800,7 @@ const KEY_INFO={
 [LS_KEYS.chat]:"Global Chat history cache (most recent 100 messages)",
 [LS_KEYS.layout]:"Desktop layout: icon positions and folders",
 [LS_KEYS.pins]:"Apps, games and folders pinned to the taskbar",
+"win11_themes_v1":"Themes you saved (wallpaper + accent colour), stored in IndexedDB",
 "win11_appstore_installed_v1":"Appstore: which apps are installed (shown in the Start Menu)",
 "win11_appstore_custom_v1":"Appstore: links you added yourself",
 "win11_chat_cleared_at_v1":"Time the chat was last cleared (stops cleared messages returning from relay history)",
@@ -2997,8 +3017,10 @@ set('#ps-ls-count',String(entries.length));
 const pct=Math.min(100,(total/2)/5000000*100);
 q('#ps-bar-fill').style.width=pct.toFixed(1)+'%';
 set('#ps-bar-cap',`${pct.toFixed(1)}% of a typical ~5 million character localStorage limit (varies by browser)`);
-q('#ps-keys').innerHTML=entries.length?entries.map(e=>{
-const share=total?(e.bytes/total*100):0;
+const th=ThemeStore.list(),tb=th.length?{key:"win11_themes_v1",value:"[IndexedDB · "+th.length+" saved theme"+(th.length===1?"":"s")+"]",bytes:(15+th.reduce((a,t)=>a+t.id.length+t.name.length+t.background.length+t.bgType.length+(t.accentColor||"").length,0))*2}:null;
+const shown=tb?entries.concat(tb).sort((a,b)=>b.bytes-a.bytes):entries,all=total+(tb?tb.bytes:0);
+q('#ps-keys').innerHTML=shown.length?shown.map(e=>{
+const share=all?(e.bytes/all*100):0;
 const desc=KEY_INFO[e.key]||(e.key.indexOf("win11_app_")===0?"Saved data for an Appstore app (e.g. your notes or tasks)":"Other data stored by this site or by an embedded page");
 const sum=describeKey(e.key,e.value);
 return`<div class="ps-key">
@@ -3450,13 +3472,8 @@ const MAX_LEN=1000,COOLDOWN_MS=30000,DAILY_MAX=5;
 const cfg=(typeof CONSOLE_OS_SUGGESTIONS==="object"&&CONSOLE_OS_SUGGESTIONS)||{};
 const CATS=["Idea","Bug","Game / app request","Other"];
 let lastSent=0;
-function googleUrl(){
-const m=/^https:\/\/docs\.google\.com\/forms\/d\/e\/([\w-]+)/.exec(String(cfg.googleFormUrl||"").trim());
-return m?"https://docs.google.com/forms/d/e/"+m[1]+"/formResponse":"";
-}
-const googleEntry=()=>/^entry\.\d+$/.test(String(cfg.googleEntryMessage||"").trim())?cfg.googleEntryMessage.trim():"";
 const formspreeUrl=()=>/^https:\/\/formspree\.io\/f\/[\w-]+$/.test(String(cfg.formspreeUrl||"").trim())?cfg.formspreeUrl.trim():"";
-const configured=()=>!!(googleUrl()&&googleEntry())||!!formspreeUrl();
+const configured=()=>!!formspreeUrl();
 function history(){try{const a=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return[];}}
 function saveHistory(a){try{localStorage.setItem(KEY,JSON.stringify(a.slice(0,10)));}catch(e){}}
 function clearHistory(){try{localStorage.removeItem(KEY);}catch(e){}}
@@ -3472,15 +3489,10 @@ if(today.length>=DAILY_MAX)return{ok:false,error:"That's the limit for today. Th
 const ctl=new AbortController();
 const timer=setTimeout(()=>ctl.abort(),15000);
 try{
-if(formspreeUrl()){
 const r=await fetch(formspreeUrl(),{method:"POST",signal:ctl.signal,
 headers:{"Content-Type":"application/json","Accept":"application/json"},
 body:JSON.stringify({category,message:text,contact:contact||"(none)",version:CONSOLE_OS_VERSION,_gotcha:""})});
 if(!r.ok)throw new Error("bad status");
-}else{
-const body="["+category+"] "+text+"\n\nContact: "+(contact||"(none)")+"\nVersion: "+CONSOLE_OS_VERSION;
-await fetch(googleUrl(),{method:"POST",mode:"no-cors",signal:ctl.signal,body:new URLSearchParams({[googleEntry()]:body})});
-}
 }catch(e){
 return{ok:false,error:navigator.onLine?"Couldn't send that. Try again in a moment.":"You're offline. Your text is still here, try again when you're back online."};
 }finally{clearTimeout(timer);}
@@ -4262,7 +4274,7 @@ items.unshift(item);
 if(items.length>MAX)items.length=MAX;
 save();updateBadge();
 if(isOpen)renderList();
-if(!dnd){
+if(!dnd||o.force){
 if(!isOpen)showToast(item,o);
 if(typeof Sounds!=='undefined')Sounds.notify();
 }
@@ -4744,7 +4756,7 @@ const desktopApps=[
 {id:"app:files",name:"File Manager",type:"desktop",kind:"app",icon:"🗂️",category:"Desktop App",action:()=>FileManagerAPI.show()},
 {id:"app:chat",name:"Global Chat",type:"chat",kind:"app",icon:"💬",category:"Community App",action:()=>openChatApp()},
 {id:"app:video",name:"Video Player",type:"desktop",kind:"app",icon:"▶️",category:"Desktop App",action:()=>openVideoPlayer()},
-{id:"app:info",name:"Info Page",type:"portal",kind:"app",url:"https://info-page.wasmer.app/",icon:"🌐",category:"Desktop App"},
+{id:"app:info",name:"Restore Page",type:"portal",kind:"app",url:"https://peekaboom-proxy.github.io/__px/https://solsticehz.github.io/Restore/",icon:"🔃",category:"Desktop App"},
 {id:"app:blender",name:"Blender Web",type:"portal",kind:"app",url:"https://peekaboom-proxy.github.io/__px/https://developer.puter.com/labs/blender-web/",icon:"🟧",category:"Desktop App"},
 {id:"app:browser",name:"Web Browser",type:"portal",kind:"app",url:"https://ltorl.github.io/knoiren-browser",icon:"🌍",category:"Desktop App"}
 ];
@@ -6877,7 +6889,7 @@ body.innerHTML=`
           <form class="lm-compose">
             <select class="settings-input lm-to" aria-label="Send to"></select>
             <textarea class="settings-input" maxlength="240" placeholder="Write an announcement..."></textarea>
-            <div class="dlg-actions"><button type="button" class="settings-btn settings-btn-secondary lm-clear">Clear sent</button><button type="submit" class="settings-btn">Send</button></div>
+            <div class="dlg-actions"><span class="lm-dnd"><button type="button" class="theme-switch sm" role="switch" aria-checked="false" aria-label="Ignore Do Not Disturb"><span class="knob"></span></button>Ignore Do Not Disturb</span><button type="button" class="settings-btn settings-btn-secondary lm-clear">Clear sent</button><button type="submit" class="settings-btn">Send</button></div>
           </form>
           <div class="td-list lm-sent"></div>
         </div>
@@ -6890,7 +6902,7 @@ const compose=q('.lm-compose'),to=q('.lm-to'),text=compose.querySelector('textar
 const records=ctx.storage.get('records',{}),locks=ctx.storage.get('locks',{}),labels=ctx.storage.get('labels',{}),removed=ctx.storage.get('removed',{}),users=new Map();
 let sent=ctx.storage.get('sent',[]);
 if(!Array.isArray(sent))sent=[];
-let owner=null,net=null,timer=null,busy=false,sending=false,closed=false;
+let owner=null,net=null,timer=null,busy=false,sending=false,closed=false,urgent=false;
 let view='copies',filter='All',toOptions='';
 hideSel.value=String(ctx.storage.get('hideAfter',0));
 const allIds=()=>Array.from(new Set([...users.keys(),...Object.keys(locks)])).filter(id=>!(id in removed)||((users.get(id)||{}).seen||0)>removed[id]).sort((a,b)=>((users.get(b)||{}).seen||0)-((users.get(a)||{}).seen||0));
@@ -6949,7 +6961,7 @@ nick.focus();
 }
 function copyRow(id,u,online,outdated){
 const l=locks[id],label=labels[id]||{},isLocked=!!(l&&l.locked),mine=id===License.id;
-const lines=[`${isLocked?'🔒':online?'🟢':'⚪'} ${nameOf(id)}${mine?' (this device)':''}`];
+const lines=[`${isLocked?'🔒':online?(u.on?'🔵':'🟢'):'⚪'} ${nameOf(id)}${mine?' (this device)':''}`];
 if(label.nick&&u&&u.name)lines.push('Chat name: '+u.name);
 lines.push(u?`${u.device} · v${u.version}${outdated?' (outdated)':''} · Last seen ${new Date(u.seen).toLocaleString()}`:'No details received',id);
 if(label.note)lines.push('📝 '+label.note);
@@ -7004,7 +7016,7 @@ sentList.replaceChildren(...(sent.length?sent.map(m=>{
 const row=document.createElement('div');
 row.className='td-item';
 row.innerHTML='<span class="td-text lm-info"></span>';
-row.firstChild.textContent=`To ${m.to==='all'?'Everyone':nameOf(m.to)} · ${new Date(m.ts).toLocaleString()}\n${m.text}`;
+row.firstChild.textContent=`To ${m.to==='all'?'Everyone':nameOf(m.to)} · ${new Date(m.ts).toLocaleString()}${m.u?' · Ignores Do Not Disturb':''}\n${m.text}`;
 return row;
 }):[empty('No announcements sent yet.')]));
 status.textContent=`Offline copies get a message if they open within 7 days · ${connection}`;
@@ -7028,6 +7040,7 @@ body.querySelectorAll('[data-filter]').forEach(c=>c.classList.toggle('active',c=
 render();
 }));
 search.addEventListener('input',render);
+q('.lm-dnd .theme-switch').addEventListener('click',e=>{urgent=!urgent;e.currentTarget.classList.toggle('on',urgent);e.currentTarget.setAttribute('aria-checked',urgent);});
 hideSel.addEventListener('change',()=>{ctx.storage.set('hideAfter',Number(hideSel.value));render();});
 refresh.addEventListener('click',()=>{
 refresh.disabled=true;
@@ -7060,7 +7073,7 @@ e.preventDefault();
 const message=text.value.trim();
 if(!message||sending)return;
 sending=true;
-const m=await owner.announce(to.value,message);
+const m=await owner.announce(to.value,message,urgent);
 sending=false;
 if(closed)return;
 sent=[m,...sent].slice(0,30);
