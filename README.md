@@ -4,7 +4,7 @@
 This is a Operating System that runs off of any browser.
 ------------------------------------------------------------
 
-It is undetectable and un-seeable by all monitering systems in browsers, internet or as extensions. It is one of the largest, most well made game repository with a garuntee of working links.
+It is one of the largest, most well made game repository with a garuntee of working links. It even has full features of a Desktop PC.
 
 # Features:
 
