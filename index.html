@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>New Tab</title>
 <script>
-var CONSOLE_OS_VERSION="2026.12.6";
-var CONSOLE_OS_UPDATE_NOTES="Revamped Chat Filter, added a reply feature, revamped info app into a restore app, fixed various bugs and visual glitches, optimized some.";
+var CONSOLE_OS_VERSION="2026.12.9";
+var CONSOLE_OS_UPDATE_NOTES="Further revamped chat filter, added a new streaming service named Vyre, fixed visual bugs/revamped, fixed online count not showing correct number, added online count list option when clicked in chat, and lastly; added a Reset All Keys option in settings.";
 var CONSOLE_OS_SUGGESTIONS={formspreeUrl:"https://formspree.io/f/mdeepvqv"};
 var CONSOLE_OS_UPDATE_URL="https://raw.githubusercontent.com/SolsticeHz/HTML-Console-OS/refs/heads/main/Console_OS.html";
 (function(){
@@ -942,7 +942,7 @@ animation:glSpin 0.9s linear infinite;
 .lm-compose{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .lm-compose .settings-input,.lm-box .settings-input{flex:none;font-family:inherit}
 .lm-compose textarea,.lm-box textarea{resize:vertical;min-height:64px;max-height:140px}
-.lm-compose button{align-self:flex-end}
+.lm-compose .settings-btn{align-self:flex-end}
 .sn-root{display:flex;flex-direction:column;height:100%;min-height:0}
 .sn-bar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface-3)}
 .sn-meta{font-size:11px;color:var(--text-muted);margin-left:auto}
@@ -1287,7 +1287,10 @@ border-right:1px solid var(--line);color:var(--te-gutter-fg);user-select:none;-w
 .te-status .te-state{margin-left:auto}
 .te-status select{height:20px;font-size:11px;border-radius:4px;border:1px solid var(--line-strong);background:var(--surface-3);color:var(--text-soft);font-family:inherit;cursor:pointer;max-width:130px;padding:0 2px}
 .te-status select option{background:var(--flyout-solid);color:var(--text)}
-.chat-online{font-size:11px;color:var(--text-soft);display:flex;align-items:center;gap:4px;white-space:nowrap;padding:2px 8px;border-radius:10px;background:var(--card-bg-2);border:1px solid var(--line)}
+.chat-online{font-size:11px;color:var(--text-soft);display:flex;align-items:center;gap:4px;white-space:nowrap;padding:2px 8px;border-radius:10px;background:var(--card-bg-2);border:1px solid var(--line);cursor:pointer;font-family:inherit}
+.chat-online-wrap{position:relative}
+.chat-online-list{position:absolute;top:calc(100% + 4px);left:0;z-index:5;min-width:160px;max-height:180px;overflow-y:auto;padding:4px;border-radius:8px;background:var(--flyout-solid);border:1px solid var(--line-strong);box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12px;color:var(--text)}
+.chat-online-list div{padding:4px 8px;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.toast,.toast.out{animation:none}#thumbCard{transition:none}}
 i[class^=i-]{font-style:normal}
 :root[data-ic=new] i[class^=i-]{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;overflow:hidden;white-space:nowrap;text-indent:-9em}
@@ -1329,7 +1332,7 @@ i[class^=i-]{font-style:normal}
 <span title="Replies ignore Do Not Disturb"><i class=i-bell-off>🔕</i></span><button type="button" id="chatDndBtn" class="theme-switch sm" role="switch" aria-checked="false" aria-label="Replies ignore Do Not Disturb" title="Replies ignore Do Not Disturb"><span class="knob"></span></button>
 </div>
 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-<div class="chat-online" id="chatOnlineBadge" title="People currently online in the chat"><i class=i-users>👥</i> <span id="chatOnlineCount">1</span> online</div>
+<div class="chat-online-wrap"><button type="button" class="chat-online" id="chatOnlineBadge" aria-expanded="false" title="People currently online in the chat"><i class=i-users>👥</i> <span id="chatOnlineCount">1</span> online</button><div class="chat-online-list" id="chatOnlineList" hidden></div></div>
 <div id="chatStatusIndicator" style="font-size: 11px; color: var(--accent-text); display: flex; align-items: center; gap: 5px;">
 <span style="width: 8px; height: 8px; border-radius: 50%; background: #4caf50; display: inline-block;"></span>
 <span id="chatStatusText">Connected (Live Sync)</span>
@@ -1446,17 +1449,23 @@ if(window.__cosSwapping)throw new Error("Nexus OS: running an installed update i
 const ProfanityFilter=(function(){
 const LEET={a:"[a@4]",b:"[b8]",e:"[e3]",g:"[g9]",i:"[i1!|]",l:"[l1|]",o:"[o0]",s:"[s$5]",t:"[t7+]"};
 const ENDING="(?:s|es|ed|er|ers|ing|in|y|ty|ie|ies|head|face)?";
-const BASIC=["fuck","motherfucker","shit","bullshit","bitch","asshole","ass","bastard","dick","pussy","cunt","piss","slut","whore","douche","douchebag","wanker","twat","nigga","nigger","nigg","diddy","cock","prick","anus","tit","clit","cumslut","cum","cumdumpster","fag","faggot","negro","nazi","masturbate","nutsack","porn","penis","bbc"];
+const BASIC=["fuck","motherfucker","shit","bullshit","bitch","asshole","ass","bastard","dick","pussy","cunt","piss","slut","whore","douche","douchebag","wanker","twat","nigga","nigger","nigg","diddy","cock","prick","anus","tit","clit","cumslut","cum","cumdumpster","fag","faggot","negro","nazi","masturbate","nutsack","porn","penis","bbc","dih","niga","puh","didy","pdiddy","niger","mothafucka","mothafucker","fuckler"];
 const lists=new Map();
-let re=null;
+let re=null,gapRe=null;
+const GAP="[\\s\\u200b-\\u200d.,_*/\\\\\\-]*";
+const GAP_ENDING="(?:"+GAP+"(?:"+ENDING.slice(3,-2).split("|").map(e=>e.split("").join(GAP)).join("|")+"))?";
+const SAFE=new Set(["pen is","an us","as sin","did y","as s"]);
 const esc=c=>c.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 const pattern=word=>word.toLowerCase().split("").map(ch=>(LEET[ch]||esc(ch))+"+").join("");
+const spaced=word=>word.toLowerCase().match(/(.)\1*/g).map(run=>{const c=LEET[run[0]]||esc(run[0]);return c+"(?:"+GAP+c+"){"+(run.length-1)+",}";}).join(GAP);
+const stars=m=>"*".repeat(m.length);
 function rebuild(){
 const words=[];
 lists.forEach(l=>l.forEach(w=>words.push(w)));
-if(!words.length){re=null;return;}
+if(!words.length){re=gapRe=null;return;}
 words.sort((a,b)=>b.length-a.length);
 re=new RegExp("(?<![a-z0-9])(?:"+words.map(pattern).join("|")+")"+ENDING+"(?![a-z0-9])","gi");
+gapRe=new RegExp("(?<![a-z0-9]|[a-z]['’])(?:"+words.map(spaced).join("|")+")"+GAP_ENDING+"(?![a-z0-9])","gi");
 }
 function addList(name,words){
 const clean=(Array.isArray(words)?words:[]).map(w=>String(w).trim().toLowerCase()).filter(Boolean);
@@ -1466,9 +1475,9 @@ rebuild();
 function removeList(name){lists.delete(String(name));rebuild();}
 function clean(text){
 if(!re||text==null)return String(text==null?"":text);
-return String(text).replace(re,m=>"*".repeat(m.length));
+return String(text).replace(re,stars).replace(gapRe,m=>SAFE.has(m.toLowerCase().replace(/[\s.,_*\/\\-]+/g," "))?m:stars(m));
 }
-function has(text){if(!re)return false;re.lastIndex=0;return re.test(String(text));}
+function has(text){return text!=null&&clean(text)!==String(text);}
 addList("basic",BASIC);
 return{addList,removeList,addWords:w=>addList("custom",w),clean,has,isOn:()=>true,lists:()=>Array.from(lists.keys())};
 })();
@@ -1773,6 +1782,7 @@ const MAX_MSGS=100;
 const PRESENCE_EVERY=25000;
 const PRESENCE_TTL=70000;
 const peers=new Map();
+const SESSION=Math.random().toString(36).slice(2,8);
 let userId=null;
 try{userId=localStorage.getItem(USER_KEY);}catch(e){}
 if(!userId){
@@ -1859,9 +1869,9 @@ const shownText=filterOn?ProfanityFilter.clean(m.text||''):(m.text||'');
 msgEl.innerHTML=`
         <div class="chat-msg-header">
           <span class="chat-msg-author">${escapeHtml(shownName)}</span>
-          <span class="chat-msg-time">${escapeHtml(timeStr)} <button type="button" class="chat-msg-reply" data-id="${escapeHtml(m.id)}" title="Reply">↩</button></span>
+          <span class="chat-msg-time">${escapeHtml(timeStr)} <button type="button" class="chat-msg-reply" data-id="${escapeHtml(m.id)}" title="Reply"><i class=i-reply>↩</i></button></span>
         </div>
-        ${m.r?`<div class="chat-msg-quote">↩ ${escapeHtml(filterOn?ProfanityFilter.clean(m.r.n+": "+m.r.t):m.r.n+": "+m.r.t)}</div>`:""}
+        ${m.r?`<div class="chat-msg-quote"><i class=i-reply>↩</i> ${escapeHtml(filterOn?ProfanityFilter.clean(m.r.n+": "+m.r.t):m.r.n+": "+m.r.t)}</div>`:""}
         <div>${escapeHtml(shownText)}</div>
       `;
 frag.appendChild(msgEl);
@@ -1881,7 +1891,7 @@ if(dot)dot.style.background=isOnline?'#4caf50':'#ff9800';
 }
 function prunePeersNow(){
 const now=Date.now();
-peers.forEach((seen,id)=>{if(now-seen>PRESENCE_TTL)peers.delete(id);});
+peers.forEach((p,id)=>{p.src.forEach((seen,k)=>{if(now-seen>PRESENCE_TTL)p.src.delete(k);});if(!p.src.size)peers.delete(id);});
 }
 function onlineCount(){
 prunePeersNow();
@@ -1893,18 +1903,36 @@ const el=document.getElementById("chatOnlineCount");
 if(el)el.textContent=String(n);
 const badge=document.getElementById("chatOnlineBadge");
 if(badge)badge.title=n===1?"Only you are online right now":n+" people are online right now";
+renderOnlineList();
+}
+function myName(){
+const el=document.getElementById("chatUsernameInput");
+return ProfanityFilter.clean(((el&&el.value.trim())||"GuestUser").slice(0,MAX_NAME));
+}
+function renderOnlineList(){
+const box=document.getElementById("chatOnlineList");
+if(!box||box.hidden)return;
+const msgs=getStoredMessages(),filterOn=ProfanityFilter.isOn(),names=[myName()+" (you)"];
+peers.forEach((p,id)=>{const m=!p.n&&msgs.findLast(x=>x.userId===id);names.push(p.n||(m&&m.username)||"Guest");});
+box.replaceChildren(...names.map(n=>{const d=document.createElement("div");d.textContent=filterOn?ProfanityFilter.clean(n):n;return d;}));
 }
 function sendPresence(opts){
 opts=opts||{};
-relayPublish({type:"win11_chat_presence",id:userId,ts:Date.now(),hello:!!opts.hello,leaving:!!opts.leaving}).catch(()=>{});
+relayPublish({type:"win11_chat_presence",id:userId,s:SESSION,n:myName(),ts:Date.now(),hello:!!opts.hello,leaving:!!opts.leaving}).catch(()=>{});
 }
-function onPresence(data,outerTime){
+function onPresence(data,via){
 if(typeof data.id!=="string"||!data.id||data.id.length>64||data.id===userId)return;
-if(data.leaving){peers.delete(data.id);renderOnline();return;}
-const t=Number(outerTime)*1000;
-const age=isFinite(t)&&t>0?Math.max(0,Date.now()-t):0;
-if(age>PRESENCE_TTL)return;
-if(peers.size<500)peers.set(data.id,Date.now()-age);
+const tab=String(data.s||"").slice(0,12)+"@",p=peers.get(data.id);
+if(data.leaving){
+if(p){p.src.forEach((seen,k)=>{if(data.w?k===tab+via:k.startsWith(tab))p.src.delete(k);});if(!p.src.size)peers.delete(data.id);}
+renderOnline();
+return;
+}
+if(!p&&peers.size>=500)return;
+const peer=p||{n:"",src:new Map()};
+peer.src.set(tab+via,Date.now());
+if(typeof data.n==="string")peer.n=data.n.slice(0,MAX_NAME);
+peers.set(data.id,peer);
 renderOnline();
 if(data.hello)setTimeout(()=>sendPresence(),200+Math.random()*1800);
 }
@@ -1962,7 +1990,7 @@ function renderSoon(){
 if(renderTimer)return;
 renderTimer=setTimeout(()=>{renderTimer=null;renderMessages();},60);
 }
-function handleRelayEvent(bytes,retained){
+function handleRelayEvent(bytes,retained,via){
 if(!bytes||!bytes.length)return;
 let data;
 try{data=JSON.parse(new TextDecoder().decode(bytes));}catch(e){return;}
@@ -1972,7 +2000,7 @@ const msg=sanitize(data.payload);
 if(msg){const now=Date.now();msg.rx=retained?Math.min(msg.timestamp,now):now;}
 if(saveMessage(msg)){renderSoon();notifyIncoming(msg);}
 }else if(data.type==="win11_chat_presence"){
-onPresence(data);
+onPresence(data,via);
 }else if(data.type==="win11_chat_clear"){
 const ts=Number(data.ts);
 if(isFinite(ts)&&ts>0)applyClear(Math.min(ts,Date.now()));
@@ -1996,7 +2024,7 @@ if(l.client||l.timer)return;
 l.client=MiniMqtt.create({
 url:l.url,
 clientId:"nexus_"+userId.slice(-10)+"_"+Math.random().toString(36).slice(2,8),
-will:{topic:TOPIC_ROOT+"/presence",payload:JSON.stringify({type:"win11_chat_presence",id:userId,ts:Date.now(),leaving:true})},
+will:{topic:TOPIC_ROOT+"/presence",payload:JSON.stringify({type:"win11_chat_presence",id:userId,s:SESSION,ts:Date.now(),leaving:true,w:true})},
 onopen:()=>{
 l.tries=0;
 l.client.subscribe(TOPIC_ROOT+"/#");
@@ -2006,7 +2034,7 @@ sendPresence({hello:true});
 },
 onmessage:(topic,bytes,retained)=>{
 if(retained&&topic===TOPIC_ROOT+"/presence")return;
-handleRelayEvent(bytes,retained);
+handleRelayEvent(bytes,retained,l.name);
 },
 onclose:()=>{
 l.client=null;
@@ -2114,6 +2142,11 @@ const input=document.getElementById("chatMsgInput");
 if(input)input.maxLength=MAX_TEXT;
 document.getElementById("chatMessagesArea").addEventListener("click",e=>{const b=e.target.closest(".chat-msg-reply");if(b)setReply(b.dataset.id);});
 document.getElementById("chatReplyX").addEventListener("click",()=>setReply(null));
+const badge=document.getElementById("chatOnlineBadge"),online=document.getElementById("chatOnlineList");
+const showOnline=v=>{online.hidden=!v;badge.setAttribute("aria-expanded",v);renderOnline();};
+badge.addEventListener("click",()=>showOnline(online.hidden));
+document.addEventListener("pointerdown",e=>{if(!online.hidden&&!badge.parentNode.contains(e.target))showOnline(false);},true);
+badge.parentNode.addEventListener("keydown",e=>{if(e.key==="Escape")showOnline(false);});
 if(form){
 form.addEventListener("submit",(e)=>{
 e.preventDefault();
@@ -2224,7 +2257,7 @@ pong:'🏓|#fb923c|M12.718 20.713a7.64 7.64 0 0 1-7.48-12.755l.72-.72a7.64 7.64 
 'dot-red':'🔴|#f87171|M7 3.34a10 10 0 1 1-4.995 8.984L2 12l.005-.324A10 10 0 0 1 7 3.34|1',
 'dot-green':'🟢|#34d399|M7 3.34a10 10 0 1 1-4.995 8.984L2 12l.005-.324A10 10 0 0 1 7 3.34|1',
 'dot-gray':'⚪|#9ca3af|M7 3.34a10 10 0 1 1-4.995 8.984L2 12l.005-.324A10 10 0 0 1 7 3.34|1',
-'dot-blue':'🔵|#60a5fa|M7 3.34a10 10 0 1 1-4.995 8.984L2 12l.005-.324A10 10 0 0 1 7 3.34|1',
+'dot-blue':'🔵|#1ea7ff|M7 3.34a10 10 0 1 1-4.995 8.984L2 12l.005-.324A10 10 0 0 1 7 3.34|1',
 ladder:'🪜|#fb923c|M8 3v18m8-18v18m-8-7h8m-8-4h8M8 6h8M8 18h8',
 music:'🎵|#f472b6|M3 17a3 3 0 1 0 6 0a3 3 0 0 0-6 0m10 0a3 3 0 1 0 6 0a3 3 0 0 0-6 0;M9 17V4h10v13M9 8h10',
 playlist:'🎶|#f472b6|M11 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0m6 0V4h4m-8 1H3m0 4h10m-4 4H3',
@@ -2287,6 +2320,7 @@ fwd10:'⏩|#94a3b8|m17 9l3-3l-3-3;M8 17.918A6 6 0 0 1 3 12a6 6 0 0 1 6-6h11m-8 8
 up:'⬆↑|#94a3b8|M12 5v14m6-8l-6-6m-6 6l6-6',
 down:'↓|#94a3b8|M12 5v14m6-6l-6 6m-6-6l6 6',
 undo:'↶|#94a3b8|m9 14l-4-4l4-4;M5 10h11a4 4 0 1 1 0 8h-1',
+reply:'↩|#60a5fa|M9 17l-5-5l5-5;M20 18v-2a4 4 0 0 0-4-4H4',
 redo:'↷|#94a3b8|m15 14l4-4l-4-4;M19 10H8a4 4 0 1 0 0 8h1',
 wrap:'↩|#94a3b8|M4 6h16M4 18h5m-5-6h13a3 3 0 0 1 0 6h-4l2-2m0 4l-2-2',
 keyboard:'⌨|#94a3b8|M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zm4 2v.01m4-.01v.01m4-.01v.01m4-.01v.01M6 14v.01M18 14v.01M10 14l4 .01',
@@ -2959,6 +2993,7 @@ container.innerHTML=`
           <button id="psResetLayout" class="settings-btn settings-btn-secondary">Reset desktop layout &amp; folders</button>
           <button id="psUnpinAll" class="settings-btn settings-btn-secondary">Unpin all taskbar apps</button>
           <button id="psResetSettings" class="settings-btn settings-btn-secondary">Reset all settings</button>
+          <button id="psResetKeys" class="settings-btn settings-btn-secondary">Reset all keys</button>
           <button id="psRefresh" class="settings-btn"><i class=i-reload>⟳</i> Refresh now</button>
         </div>
       </div>
@@ -2968,6 +3003,13 @@ armConfirm(q('#psClearChat'),()=>{if(window.ChatEngine)window.ChatEngine.clear()
 armConfirm(q('#psResetLayout'),()=>{if(typeof Desktop!=='undefined')Desktop.resetLayout();refresh();});
 armConfirm(q('#psUnpinAll'),()=>{if(typeof Taskbar!=='undefined')Taskbar.unpinAll();refresh();});
 armConfirm(q('#psResetSettings'),()=>{SettingsManager.resetDefaults();});
+armConfirm(q('#psResetKeys'),async()=>{
+await KV.del('win11_themes_v1').catch(()=>{});
+localStorage.clear();
+sessionStorage.clear();
+Storage.prototype.setItem=()=>{};
+try{(window.top||window).location.reload();}catch(e){location.reload();}
+});
 q('#psRefresh').addEventListener('click',refresh);
 const bMsg=q('#psBackupMsg'),rInfo=q('#psRestoreInfo'),rMsg=q('#psRestoreMsg'),rFile=q('#psRestoreFile');
 let pendingBackup=null;
@@ -4780,7 +4822,7 @@ items:[
 {
 title:"Browsers & Proxies",
 items:[
-{name:"Cherri Web Proxy",url:"https://scholarpathmath.store/",icon:"🦊"},
+{name:"Cherri Web",url:"https://scholarpathmath.store/",icon:"🦊"},
 {name:"Knoiren Browser: Tv",url:"https://ltorl.github.io/knoiren-browser/",icon:"📺"},
 {name:"Kiddle Browser",url:"https://www.kiddle.co/",icon:"🔍"},
 {name:"Searchy: Private & Fast",url:"https://searchy.youware.app",icon:"🔎"}
@@ -4867,8 +4909,9 @@ title:"Music & Television",
 items:[
 {name:"Waveform Music",url:"https://waveform2.netlify.app",icon:"🎵"},
 {name:"Waveform Music (Backup)",url:"https://peekaboom-proxy.github.io/__px/https://waveform2.netlify.app",icon:"🎶"},
-{name:"Re:Anime",url:"https://peekaboom-proxy.github.io/__px/https://reanime.cz/home",icon:"🎥"},
+{name:"Vyre: Anime",url:"https://peekaboom-proxy.github.io/__px/https://animevyre.net",icon:"🎥"},
 {name:"Vumeto: Anime, TV",url:"https://peekaboom-proxy.github.io/__px/https://vumeto.live",icon:"📺"},
+{name:"Vumeto: Anime, TV (Backup)",url:"https://peekaboom-proxy.github.io/__px/https://vumeto.live",icon:"📺"},
 {name:"AZMovies",url:"https://peekaboom-proxy.github.io/__px/https://www.azmovies.net/",icon:"🎬"}
 ]
 },
@@ -6961,7 +7004,7 @@ nick.focus();
 }
 function copyRow(id,u,online,outdated){
 const l=locks[id],label=labels[id]||{},isLocked=!!(l&&l.locked),mine=id===License.id;
-const lines=[`${isLocked?'🔒':online?(u.on?'🔵':'🟢'):'⚪'} ${nameOf(id)}${mine?' (this device)':''}`];
+const lines=[`${isLocked?'🔒':online?(u.on?'🟢':'🔵'):'⚪'} ${nameOf(id)}${mine?' (this device)':''}`];
 if(label.nick&&u&&u.name)lines.push('Chat name: '+u.name);
 lines.push(u?`${u.device} · v${u.version}${outdated?' (outdated)':''} · Last seen ${new Date(u.seen).toLocaleString()}`:'No details received',id);
 if(label.note)lines.push('📝 '+label.note);
