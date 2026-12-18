@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>New Tab</title>
 <script>
-var CONSOLE_OS_VERSION="2026.12.12";
-var CONSOLE_OS_UPDATE_NOTES="Fixed Kirby Fisher, tried a fix for browsers.";
+var CONSOLE_OS_VERSION="2026.12.13";
+var CONSOLE_OS_UPDATE_NOTES="Updated and revamped chat filter a fouth time, fixed chat history issues, made a optimization for browser, removed broken/old browsers, added CoolMathGames.";
 var CONSOLE_OS_SUGGESTIONS={formspreeUrl:"https://formspree.io/f/mdeepvqv"};
 var CONSOLE_OS_UPDATE_URL="https://raw.githubusercontent.com/SolsticeHz/HTML-Console-OS/refs/heads/main/Console_OS.html";
 (function(){
@@ -1450,9 +1450,10 @@ const ProfanityFilter=(function(){
 const LEET={a:"[a@4]",b:"[b8]",e:"[e3]",g:"[g9]",i:"[i1!|]",l:"[l1|]",o:"[o0]",s:"[s$5]",t:"[t7+]"};
 const ENDING="(?:s|es|ed|er|ers|ing|in|y|ty|ie|ies|head|face)?";
 const BASIC=["fuck","motherfucker","shit","bullshit","bitch","asshole","ass","bastard","dick","pussy","cunt","piss","slut","whore","douche","douchebag","wanker","twat","nigga","nigger","nigg","diddy","cock","prick","anus","tit","clit","cumslut","cum","cumdumpster","fag","faggot","negro","nazi","masturbate","nutsack","porn","penis","bbc","dih","niga","puh","didy","pdiddy","niger","mothafucka","mothafucker","fuckler"];
+const DEEP={fuck:"",motherfucker:"",mothafucka:"",mothafucker:"",fuckler:"",bullshit:"",bitch:"",cunt:"(?!horpe)",nigga:"(?!rd)",nigger:"",faggot:"",whore:"",slut:"(?!sk)",cumslut:"",cumdumpster:"",pussy:"(?!cat|foot|toe)",bastard:"(?!iz|is|ly|li)",asshole:"",masturbate:"",nutsack:""};
 const lists=new Map();
 let re=null,gapRe=null;
-const GAP="[\\s\\u200b-\\u200d.,_*/\\\\\\-]*";
+const GAP="[\\s\\u200b-\\u200d.,_*~/\\\\\\-]*";
 const GAP_ENDING="(?:"+GAP+"(?:"+ENDING.slice(3,-2).split("|").map(e=>e.split("").join(GAP)).join("|")+"))?";
 const SAFE=new Set(["pen is","an us","as sin","did y","as s"]);
 const esc=c=>c.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
@@ -1464,8 +1465,9 @@ const words=[];
 lists.forEach(l=>l.forEach(w=>words.push(w)));
 if(!words.length){re=gapRe=null;return;}
 words.sort((a,b)=>b.length-a.length);
-re=new RegExp("(?<![a-z0-9])(?:"+words.map(pattern).join("|")+")"+ENDING+"(?![a-z0-9])","gi");
-gapRe=new RegExp("(?<![a-z0-9]|[a-z]['’])(?:"+words.map(spaced).join("|")+")"+GAP_ENDING+"(?![a-z0-9])","gi");
+const build=(f,lb,tail,open)=>{const p=words.filter(w=>!(w in DEEP)).map(f).join("|"),d=words.filter(w=>w in DEEP).map(w=>(w[0]=="n"?"(?<!(?<![a-z0-9])s)":"")+f(w)+DEEP[w]).join("|"),end=tail+"(?![a-z0-9])";return new RegExp([p&&lb+"(?:"+p+")"+end,d&&"(?:"+d+")"+(open?"(?:"+end+")?":end)].filter(Boolean).join("|"),"gi");};
+re=build(pattern,"(?<![a-z0-9])",ENDING,1);
+gapRe=build(spaced,"(?<![a-z0-9]|[a-z]['’])",GAP_ENDING);
 }
 function addList(name,words){
 const clean=(Array.isArray(words)?words:[]).map(w=>String(w).trim().toLowerCase()).filter(Boolean);
@@ -1475,7 +1477,7 @@ rebuild();
 function removeList(name){lists.delete(String(name));rebuild();}
 function clean(text){
 if(!re||text==null)return String(text==null?"":text);
-return String(text).replace(re,stars).replace(gapRe,m=>SAFE.has(m.toLowerCase().replace(/[\s.,_*\/\\-]+/g," "))?m:stars(m));
+return String(text).replace(re,stars).replace(gapRe,m=>SAFE.has(m.toLowerCase().replace(/[\s.,_*~\/\\-]+/g," "))?m:stars(m));
 }
 function has(text){return text!=null&&clean(text)!==String(text);}
 addList("basic",BASIC);
@@ -2003,7 +2005,7 @@ if(saveMessage(msg)){renderSoon();notifyIncoming(msg);}
 onPresence(data,via);
 }else if(data.type==="win11_chat_clear"){
 const ts=Number(data.ts);
-if(isFinite(ts)&&ts>0)applyClear(Math.min(ts,Date.now()));
+if(isFinite(ts)&&ts>0&&!(retained&&ts>Date.now()))applyClear(Math.min(ts,Date.now()));
 }
 }
 function refreshLinkStatus(){
@@ -2055,7 +2057,7 @@ refreshLinkStatus();
 window.addEventListener("storage",(e)=>{
 if(e.key===STORAGE_KEY||e.key===CLEAR_KEY)renderMessages();
 });
-window.addEventListener("online",()=>connectRelay());
+window.addEventListener("online",()=>{links.forEach(l=>l.client&&l.client.close());connectRelay();});
 let replyTo=null;
 function setReply(id){
 const m=id&&getStoredMessages().find(x=>x.id===id);
@@ -4817,7 +4819,7 @@ items:[
 {name:"Racing Games (Hub: 8)",url:"https://peekaboom-proxy.github.io/__px/https://www.playschoolgames.com/c/car",icon:"🏎️"},
 {name:"Totally Science (Hub: 9)",url:"https://peekaboom-proxy.github.io/__px/https://d11jzht7mj96rr.cloudfront.net/t/car/",icon:"🔬"},
 {name:"Turtle Games (Hub: 10)",url:"https://peekaboom-proxy.github.io/__px/https://turtle.pages.dev/",icon:"🐢"},
-{name:"Roblox (Proxy)",url:"https://peekaboom-proxy.github.io/__px/https://now.gg/play/roblox-corporation/5349/roblox",icon:"🧱"}
+{name:"CoolMathGames (Hub: 11)",url:"https://peekaboom-proxy.github.io/__px/https://www.coolmathgames.com",icon:"🧱"}
 ]
 },
 {
@@ -4825,10 +4827,6 @@ title:"Browsers & Proxies",
 items:[
 {name:"Cherri Web",url:"https://scholarpathmath.store/",icon:"🦊"},
 {name:"Knoiren Browser: Tv",url:"https://ltorl.github.io/knoiren-browser/",icon:"📺"},
-{name:"Horizen Browser",url:"https://horizon-riptide.vercel.app",icon:"📺"},
-{name:"Mettalic Browser",url:"https://metallic.eu.org",icon:"📺"},
-{name:"Horizen Browser: Backup",url:"https://peekaboom-proxy.github.io/__px/https://horizon-riptide.vercel.app",icon:"📺"},
-{name:"Mettalic Browser: Backup",url:"https://peekaboom-proxy.github.io/__px/https://metallic.eu.org",icon:"📺"},
 {name:"Kiddle Browser",url:"https://www.kiddle.co/",icon:"🔍"},
 {name:"Searchy: Private & Fast",url:"https://searchy.youware.app",icon:"🔎"}
 ]
@@ -4918,7 +4916,6 @@ items:[
 {name:"Waveform Music (Backup)",url:"https://peekaboom-proxy.github.io/__px/https://waveform2.netlify.app",icon:"🎶"},
 {name:"Vyre: Anime",url:"https://peekaboom-proxy.github.io/__px/https://animevyre.net",icon:"🎥"},
 {name:"Vumeto: Anime, TV",url:"https://peekaboom-proxy.github.io/__px/https://vumeto.live",icon:"📺"},
-{name:"Vumeto: Anime, TV (Backup)",url:"https://peekaboom-proxy.github.io/__px/https://vumeto.live",icon:"📺"},
 {name:"AZMovies",url:"https://peekaboom-proxy.github.io/__px/https://www.azmovies.net/",icon:"🎬"}
 ]
 },
@@ -4959,7 +4956,7 @@ items:[
 ];
 const appIndex=new Map(desktopApps.map(a=>[a.id,a]));
 const frameSrc=(f,u)=>/^\s*</.test(u)?f.srcdoc=u:(f.removeAttribute("srcdoc"),f.src=u);
-addEventListener("load",async()=>{try{appIndex.get("app:browser").url=await new Response((await fetch("data:application/gzip;base64,"+$("hzSrc").textContent)).body.pipeThrough(new DecompressionStream("gzip"))).text();}catch(e){}});
+addEventListener("load",async()=>{try{appIndex.get("app:browser").url=await new Response((await fetch("data:application/gzip;base64,"+$("hzSrc").textContent)).body.pipeThrough(new DecompressionStream("gzip"))).text();$("hzSrc").remove();}catch(e){}});
 const gameIndex=new Map();
 const allSearchableItems=[...desktopApps];
 gameGroups.forEach(group=>{
